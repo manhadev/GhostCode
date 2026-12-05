@@ -13,7 +13,7 @@
 GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It has a set of skills that let it **think, act, and adapt** inside the game environment — no external bots, no injected DLLs, just pure Luau running natively.
 
 <div align="center">
-  <img src="demo.gif" alt="GhostCode Demo" width="600"/>
+  <img src="demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
 ## What It Can Do
