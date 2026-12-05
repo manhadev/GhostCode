@@ -1,0 +1,65 @@
+# GhostCode
+
+<div align="center">
+  <img src="https://github.com/moonskzkey/GhostCode/blob/main/image.png" alt="GhostCode" width="400"/>
+</div>
+
+> **An autonomous AI with skills that lives inside Roblox**
+
+## What is GhostCode?
+
+GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It has a set of skills that let it **think, act, and adapt** inside the game environment — no external bots, no injected DLLs, just pure Luau running natively.
+
+## What It Can Do
+
+- **Write scripts on the fly** — generates and executes LocalScripts/ModuleScripts in real-time
+- **Reshape the world** — modifies instances, properties, lighting, physics, anything the API touches
+- **Build UIs instantly** — creates full interfaces: menus, HUDs, dashboards, anything you can imagine
+- **Scan for vulnerabilities** — maps out the game structure, finds exposed RemoteEvents, unprotected DataStores, client-side authority issues
+- **Intercept & manipulate RemoteEvents** — listens, fires, blocks, spoofs client↔server communication
+- **Access everything LocalScripts can** — `game`, `workspace`, `Players`, `ReplicatedStorage`, `RunService`, `UserInputService`, and more
+
+## The Idea
+
+Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what to do, and acts — continuously, autonomously. Skills are just Lua modules it can load, combine, and improvise with. The "brain" is a lightweight decision loop that picks the right tool for the moment.
+
+No training runs. No model weights. Just code that writes code.
+
+## Quick Start
+
+```lua
+-- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
+local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonskzkey/GhostCode/main/init.lua"))()
+
+GhostCode:start({
+    skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
+    autonomous = true
+})
+```
+
+## Skills Included
+
+| Skill | What It Does |
+|-------|--------------|
+| `ScriptWriter` | Generates and executes Luau at runtime |
+| `UIBuilder` | Creates polished interfaces programmatically |
+| `VulnScanner` | Audits the place for common security issues |
+| `RemoteSpy` | Logs, replays, and fuzzes RemoteEvents/Functions |
+| `Explorer` | Navigates and maps the entire DataModel |
+| `Executor` | Runs arbitrary code with sandbox options |
+
+## Disclaimer
+
+> **For educational research and personal projects only.**
+> 
+> Using this in games you don't own violates Roblox ToS. Don't be that person. Test in your own places, contribute to security research responsibly, and respect other developers.
+
+## License
+
+MIT — do whatever, just keep the notice.
+
+---
+
+<div align="center">
+  <sub>Built for the curious. <a href="https://github.com/moonskzkey/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
+</div>
