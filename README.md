@@ -6,9 +6,15 @@
 
 > **An autonomous AI with skills that lives inside Roblox**
 
+---
+
 ## What is GhostCode?
 
 GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It has a set of skills that let it **think, act, and adapt** inside the game environment — no external bots, no injected DLLs, just pure Luau running natively.
+
+<div align="center">
+  <img src="demo.gif" alt="GhostCode Demo" width="600"/>
+</div>
 
 ## What It Can Do
 
@@ -35,6 +41,27 @@ No training runs. No model weights. Just code that writes code.
 | `RemoteSpy` | Logs, replays, and fuzzes RemoteEvents/Functions |
 | `Explorer` | Navigates and maps the entire DataModel |
 | `Executor` | Runs arbitrary code with sandbox options |
+
+## Contributors
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/moonfederal">
+        <img src="https://github.com/moonfederal.png" width="80px;" alt="moonfederal"/>
+        <br />
+        <sub><b>moonfederal</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/moonskzkey">
+        <img src="https://github.com/moonskzkey.png" width="80px;" alt="moonskzkey"/>
+        <br />
+        <sub><b>moonskzkey</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
 
 ## Disclaimer
 
