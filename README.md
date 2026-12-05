@@ -46,7 +46,7 @@ GhostCode's **VulnScanner** and **RemoteSpy** skills work together to audit Robl
 - **Spoofing** — impersonates other players/clients in Remote calls
 
 <div align="center">
-  <img src="vuln.gif" alt="Vulnerability Scanning" width="500"/>
+  <img src="vuln.gif" alt="Vulnerability Scanning" width="300"/>
 </div>
 
 ## Full Roblox API Access
@@ -67,6 +67,10 @@ GhostCode runs as a **LocalScript**, giving it access to the entire client-side 
 | **Scripting** | `loadstring`, `require`, `getfenv`, `setfenv`, `debug` library |
 
 **Anything a LocalScript can do, GhostCode can do — autonomously.**
+
+<div align="center">
+  <img src="dev.gif" alt="GhostCode Dev" width="300"/>
+</div>
 
 ## The Idea
 
@@ -112,10 +116,6 @@ No training runs. No model weights. Just code that writes code.
     </td>
   </tr>
 </table>
-
-<div align="center">
-  <img src="dev.gif" alt="GhostCode Dev" width="400"/>
-</div>
 
 ## Disclaimer
 
