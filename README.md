@@ -25,6 +25,49 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
 - **Intercept & manipulate RemoteEvents** — listens, fires, blocks, spoofs client↔server communication
 - **Access everything LocalScripts can** — `game`, `workspace`, `Players`, `ReplicatedStorage`, `RunService`, `UserInputService`, and more
 
+## Deep Dive: Vulnerability Scanning & Remote Spy
+
+GhostCode's **VulnScanner** and **RemoteSpy** skills work together to audit Roblox games for security issues:
+
+### RemoteEvent/RemoteFunction Analysis
+- **Enumerates all Remotes** in `ReplicatedStorage`, `Workspace`, and nested instances
+- **Detects unprotected Remotes** — no server-side validation, missing rate limits, no authentication
+- **Identifies dangerous patterns** — `FireServer` with user-controlled arguments, `InvokeServer` returning sensitive data
+- **Logs traffic** — captures args/returns in real-time for replay and fuzzing
+
+### DataStore & DataModel Auditing
+- **Finds unprotected DataStores** — `GetDataStore` calls without proper key scoping
+- **Scans for client-side authority** — physics, movement, inventory, currency handled on client
+- **Maps the DataModel** — full instance tree with properties, attributes, and scripts
+
+### Exploitation Helpers
+- **Argument fuzzing** — sends malformed/typed/overflow args to find crashes
+- **Replay attacks** — re-fires captured RemoteEvents with modified payloads
+- **Spoofing** — impersonates other players/clients in Remote calls
+
+<div align="center">
+  <img src="vuln.gif" alt="Vulnerability Scanning" width="500"/>
+</div>
+
+## Full Roblox API Access
+
+GhostCode runs as a **LocalScript**, giving it access to the entire client-side Roblox API:
+
+| Category | APIs |
+|----------|------|
+| **Core** | `game`, `workspace`, `script`, `plugin` |
+| **Players** | `Players`, `LocalPlayer`, `PlayerScripts`, `PlayerGui` |
+| **Replication** | `ReplicatedStorage`, `ReplicatedFirst`, `ServerStorage` (read) |
+| **Services** | `RunService`, `UserInputService`, `ContextActionService`, `TweenService`, `Debris`, `CollectionService` |
+| **UI** | `StarterGui`, `ScreenGui`, `Frame`, `TextLabel`, `TextButton`, `ImageLabel`, `ScrollingFrame`, `UICorner`, `UIStroke`, `UIListLayout`, `UIGridLayout` |
+| **Instances** | `Instance.new`, `Clone`, `Destroy`, `FindFirstChild`, `GetChildren`, `GetDescendants`, `IsA`, `GetAttribute`, `SetAttribute` |
+| **Physics** | `BasePart`, `Vector3`, `CFrame`, `RaycastParams`, `OverlapParams` |
+| **Networking** | `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `BindableFunction` |
+| **Data** | `DataStoreService`, `HttpService`, `JsonEncode`, `JsonDecode` |
+| **Scripting** | `loadstring`, `require`, `getfenv`, `setfenv`, `debug` library |
+
+**Anything a LocalScript can do, GhostCode can do — autonomously.**
+
 ## The Idea
 
 Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what to do, and acts — continuously, autonomously. Skills are just Lua modules it can load, combine, and improvise with. The "brain" is a lightweight decision loop that picks the right tool for the moment.
