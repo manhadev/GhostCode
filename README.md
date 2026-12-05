@@ -16,6 +16,10 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="demo.gif" alt="GhostCode Demo" width="600"/>
 </div>
 
+<div align="center">
+  <img src="dev.gif" alt="GhostCode Dev" width="400"/>
+</div>
+
 ## What It Can Do
 
 - **Write scripts on the fly** — generates and executes LocalScripts/ModuleScripts in real-time
@@ -30,6 +34,18 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
 Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what to do, and acts — continuously, autonomously. Skills are just Lua modules it can load, combine, and improvise with. The "brain" is a lightweight decision loop that picks the right tool for the moment.
 
 No training runs. No model weights. Just code that writes code.
+
+## Quick Start
+
+```lua
+-- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
+local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonfederal/GhostCode/main/init.lua"))()
+
+GhostCode:start({
+    skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
+    autonomous = true
+})
+```
 
 ## Skills Included
 
@@ -60,6 +76,13 @@ No training runs. No model weights. Just code that writes code.
         <sub><b>moonskzkey</b></sub>
       </a>
     </td>
+    <td align="center">
+      <a href="https://github.com/BahServerSide">
+        <img src="https://github.com/BahServerSide.png" width="80px;" alt="BahServerSide"/>
+        <br />
+        <sub><b>BahServerSide</b></sub>
+      </a>
+    </td>
   </tr>
 </table>
 
@@ -68,3 +91,13 @@ No training runs. No model weights. Just code that writes code.
 > **For educational research and personal projects only.**
 > 
 > Using this in games you don't own violates Roblox ToS. Don't be that person. Test in your own places, contribute to security research responsibly, and respect other developers.
+
+## License
+
+MIT — do whatever, just keep the notice.
+
+---
+
+<div align="center">
+  <sub>Built for the curious. <a href="https://github.com/moonfederal/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
+</div>
