@@ -13,7 +13,7 @@
 GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It has a set of skills that let it **think, act, and adapt** inside the game environment — no external bots, no injected DLLs, just pure Luau running natively.
 
 <div align="center">
-  <img src="demo.gif" alt="GhostCode Demo" width="300"/>
+  <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
 ## What It Can Do
@@ -51,7 +51,7 @@ GhostCode's **VulnScanner** and **RemoteSpy** skills work together to audit Robl
 
 </td>
 <td width="35%" align="center">
-  <img src="vuln.gif" alt="Vulnerability Scanning" width="280"/>
+  <img src="assets/gifs/vuln.gif" alt="Vulnerability Scanning" width="280"/>
 </td>
 </tr>
 </table>
@@ -81,7 +81,7 @@ GhostCode runs as a **LocalScript**, giving it access to the entire client-side 
 
 </td>
 <td width="35%" align="center">
-  <img src="dev.gif" alt="GhostCode Dev" width="280"/>
+  <img src="assets/gifs/dev.gif" alt="GhostCode Dev" width="280"/>
 </td>
 </tr>
 </table>
