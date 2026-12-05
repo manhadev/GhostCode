@@ -7,7 +7,7 @@ local C = {
 	KeepStatement = 0.6, KeepPair = 0.9,
 	MinTokenProb = 0.30, MinCoverage = 0.5,
 	AnswerConf = 0.45, HedgeConf = 0.25,
-	AutoLearn = true, Seed = 1337,
+	AutoLearn = true, FreeGuess = true, Seed = 1337,
 }
 Ai.Config = C
 
@@ -285,10 +285,12 @@ local function generate(topic, maxLen)
 	for _ = 1, maxLen do
 		local p = forward(ctx, topic)
 		local best, bp = nil, -1
-		for v = END, V.n do
+		local from = END
+		if C.FreeGuess and #out == 0 then from = END + 1 end
+		for v = from, V.n do
 			if p[v] > bp then best, bp = v, p[v] end
 		end
-		if bp < C.MinTokenProb then
+		if not C.FreeGuess and bp < C.MinTokenProb then
 			truncated = true
 			break
 		end
@@ -441,7 +443,7 @@ end
 function Ai.Ask(text)
 	return exclusive(function()
 		local cw = content(tokenize(text))
-		if #cw == 0 or #Recs == 0 then return abstain(0) end
+		if #Recs == 0 or (#cw == 0 and not C.FreeGuess) then return abstain(0) end
 		local topic, unknown = {}, {}
 		for _, w in ipairs(cw) do
 			local id = V.w2i[w]
@@ -451,8 +453,8 @@ function Ai.Ask(text)
 				unknown[#unknown + 1] = w
 			end
 		end
-		local coverage = #topic / #cw
-		if #topic == 0 or coverage < C.MinCoverage then return abstain(0, unknown) end
+		local coverage = #cw > 0 and #topic / #cw or 1
+		if not C.FreeGuess and (#topic == 0 or coverage < C.MinCoverage) then return abstain(0, unknown) end
 
 		local out, probs, truncated = generate(topic, C.MaxLen)
 		if #out == 0 then return abstain(0, unknown) end
@@ -467,6 +469,9 @@ function Ai.Ask(text)
 
 		local answer = detok(out)
 		local extra = { tokenProb = geo, support = sup, coverage = coverage, reliability = reliability() }
+		if C.FreeGuess then
+			return mk("answer", answer, conf, extra)
+		end
 		if conf >= C.AnswerConf then
 			return mk("answer", truncated and answer .. " (resposta parcial)" or answer, conf, extra)
 		elseif conf >= C.HedgeConf then
