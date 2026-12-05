@@ -1,7 +1,7 @@
 # GhostCode
 
 <div align="center">
-  <img src="image.png" alt="GhostCode" width="400"/>
+  <img src="assets/gifs/image.png" alt="GhostCode" width="400"/>
 </div>
 
 > **An autonomous AI with skills that lives inside Roblox**
