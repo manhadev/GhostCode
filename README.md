@@ -16,10 +16,6 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="demo.gif" alt="GhostCode Demo" width="600"/>
 </div>
 
-<div align="center">
-  <img src="dev.gif" alt="GhostCode Dev" width="400"/>
-</div>
-
 ## What It Can Do
 
 - **Write scripts on the fly** — generates and executes LocalScripts/ModuleScripts in real-time
@@ -85,6 +81,10 @@ GhostCode:start({
     </td>
   </tr>
 </table>
+
+<div align="center">
+  <img src="dev.gif" alt="GhostCode Dev" width="400"/>
+</div>
 
 ## Disclaimer
 
