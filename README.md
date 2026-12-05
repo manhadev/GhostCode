@@ -27,6 +27,10 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
 
 ## Deep Dive: Vulnerability Scanning & Remote Spy
 
+<table>
+<tr>
+<td width="65%">
+
 GhostCode's **VulnScanner** and **RemoteSpy** skills work together to audit Roblox games for security issues:
 
 ### RemoteEvent/RemoteFunction Analysis
@@ -45,11 +49,18 @@ GhostCode's **VulnScanner** and **RemoteSpy** skills work together to audit Robl
 - **Replay attacks** — re-fires captured RemoteEvents with modified payloads
 - **Spoofing** — impersonates other players/clients in Remote calls
 
-<div align="center">
-  <img src="vuln.gif" alt="Vulnerability Scanning" width="300"/>
-</div>
+</td>
+<td width="35%" align="center">
+  <img src="vuln.gif" alt="Vulnerability Scanning" width="280"/>
+</td>
+</tr>
+</table>
 
 ## Full Roblox API Access
+
+<table>
+<tr>
+<td width="65%">
 
 GhostCode runs as a **LocalScript**, giving it access to the entire client-side Roblox API:
 
@@ -68,15 +79,30 @@ GhostCode runs as a **LocalScript**, giving it access to the entire client-side 
 
 **Anything a LocalScript can do, GhostCode can do — autonomously.**
 
-<div align="center">
-  <img src="dev.gif" alt="GhostCode Dev" width="300"/>
-</div>
+</td>
+<td width="35%" align="center">
+  <img src="dev.gif" alt="GhostCode Dev" width="280"/>
+</td>
+</tr>
+</table>
 
 ## The Idea
 
 Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what to do, and acts — continuously, autonomously. Skills are just Lua modules it can load, combine, and improvise with. The "brain" is a lightweight decision loop that picks the right tool for the moment.
 
 No training runs. No model weights. Just code that writes code.
+
+## Quick Start
+
+```lua
+-- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
+local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonfederal/GhostCode/main/init.lua"))()
+
+GhostCode:start({
+    skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
+    autonomous = true
+})
+```
 
 ## Skills Included
 
