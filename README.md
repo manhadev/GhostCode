@@ -25,18 +25,6 @@ Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what
 
 No training runs. No model weights. Just code that writes code.
 
-## Quick Start
-
-```lua
--- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
-local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonfederal/GhostCode/main/init.lua"))()
-
-GhostCode:start({
-    skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
-    autonomous = true
-})
-```
-
 ## Skills Included
 
 | Skill | What It Does |
@@ -53,13 +41,3 @@ GhostCode:start({
 > **For educational research and personal projects only.**
 > 
 > Using this in games you don't own violates Roblox ToS. Don't be that person. Test in your own places, contribute to security research responsibly, and respect other developers.
-
-## License
-
-MIT — do whatever, just keep the notice.
-
----
-
-<div align="center">
-  <sub>Built for the curious. <a href="https://github.com/moonfederal/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
-</div>
