@@ -1,7 +1,7 @@
 # GhostCode
 
 <div align="center">
-  <img src="https://github.com/moonskzkey/GhostCode/blob/main/image.png" alt="GhostCode" width="400"/>
+  <img src="image.png" alt="GhostCode" width="400"/>
 </div>
 
 > **An autonomous AI with skills that lives inside Roblox**
@@ -29,7 +29,7 @@ No training runs. No model weights. Just code that writes code.
 
 ```lua
 -- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
-local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonskzkey/GhostCode/main/init.lua"))()
+local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonfederal/GhostCode/main/init.lua"))()
 
 GhostCode:start({
     skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
@@ -61,5 +61,5 @@ MIT — do whatever, just keep the notice.
 ---
 
 <div align="center">
-  <sub>Built for the curious. <a href="https://github.com/moonskzkey/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
+  <sub>Built for the curious. <a href="https://github.com/moonfederal/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
 </div>
