@@ -3104,4 +3104,11 @@ end
 _G.GhostCode = GhostCode
 _G.loadGhostCode = loadGhostCode
 
+-- Auto-start when executed via loadstring (not when required as module)
+if not game:GetService("RunService"):IsStudio() or script and script.ClassName == "LocalScript" then
+	task.defer(function()
+		GhostCode.start()
+	end)
+end
+
 return GhostCode
