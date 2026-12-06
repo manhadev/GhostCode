@@ -16,6 +16,45 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
+## GhostCode AI 3.0 (provider-driven)
+
+`src/GhostCodeAI.lua.txt` keeps the same window as `GhostCodeBeta.lua.txt`, but
+the brain is now a real model: you pick the provider, paste your API key, choose
+a model and chat. When the model needs to act, it answers with one `lua` code
+block; GhostCode runs that block in the client, sends the output back and the
+model decides the next step.
+
+![AI window](assets/gifs/ghostcode.png)
+
+**Setup**
+
+1. Run `src/GhostCodeAI.lua.txt` in an executor (it needs `loadstring` and an
+   HTTP function such as `request`, `syn.request` or `http_request`).
+2. The settings screen opens on first run. Pick a provider, paste the key and
+   confirm the model id.
+3. Type what you want in the game, e.g. `deixe o ceu roxo e crie um letreiro`.
+
+**Providers built in:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq,
+DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL).
+
+**Controls**
+
+| Action | How |
+|---|---|
+| Settings | click the provider bar or `Ctrl+G` |
+| Run a snippet now | `/run print(game.PlaceId)` |
+| Change model | `/model gpt-4o-mini` |
+| Forget the chat | `/reset` |
+| Stop the agent | the square button, or `/stop` |
+
+The API key is stored only on your machine, at `GhostCode/config.json` in the
+executor workspace. It is never written to this repository. If the executor has
+no `writefile`, the key lives only for the session.
+
+The model can only do what the client can: it can read and change the DataModel,
+build UIs, inspect the game and run Luau. DataStore and server-only services are
+not reachable from a LocalScript.
+
 ## What It Can Do
 
 - **Write scripts on the fly** — generates and executes LocalScripts/ModuleScripts in real-time
