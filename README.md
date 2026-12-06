@@ -92,17 +92,6 @@ Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what
 
 No training runs. No model weights. Just code that writes code.
 
-## Quick Start
-
-```lua
--- Drop this in a LocalScript (StarterPlayerScripts, or anywhere client-side)
-local GhostCode = loadstring(game:HttpGet("https://raw.githubusercontent.com/moonfederal/GhostCode/main/init.lua"))()
-
-GhostCode:start({
-    skills = {"ScriptWriter", "UIBuilder", "VulnScanner", "RemoteSpy"},
-    autonomous = true
-})
-```
 
 ## Skills Included
 
