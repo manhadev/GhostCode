@@ -2896,7 +2896,13 @@ function GhostCode.start(config)
 	end
 	
 	-- Build UI
-	local playerGui = game:GetService("Players").LocalPlayer.PlayerGui
+	local Players = game:GetService("Players")
+	local LocalPlayer = Players.LocalPlayer
+	while not LocalPlayer do
+		Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+		LocalPlayer = Players.LocalPlayer
+	end
+	local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 	local ui = UI.buildMainUI(playerGui, config)
 	
 	-- Initialize Neural Visualizer
