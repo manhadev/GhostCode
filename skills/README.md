@@ -4,10 +4,12 @@ This folder contains comprehensive reference documentation for building GhostCod
 
 ## Files
 
+### Core GhostCode Skills
+
 | File | Description |
 |------|-------------|
 | [`luau_basics.md`](luau_basics.md) | Luau language fundamentals: types, control flow, functions, metatables, error handling, coroutines, built-in libraries, Luau-specific features (type checking, native compilation) |
-| [`roblox_instances.md`](roblox_instances.md) | Complete reference for Roblox instances: Base Instance API, Game/Workspace/Players, UI (ScreenGui, Frames, Text, Images, ScrollingFrame, Layouts), Parts & Physics, Lighting & Effects, Networking (RemoteEvent/Function), Data Storage, Animation, Sound, Particles, Scripting |
+| [`roblox_instances.md`](roblox_instances.md) | Complete reference for Roblox instances: Base Instance API, Game/Workspace/Players, UI, Parts & Physics, Lighting & Effects, Networking, Data Storage, Animation, Sound, Particles, Scripting |
 | [`roblox_services.md`](roblox_services.md) | All Roblox services with APIs: RunService, UserInputService, ContextActionService, TweenService, DataStoreService, HttpService, PhysicsService, PathfindingService, GuiService, MarketplaceService, TeleportService, and 30+ more |
 | [`roblox_security.md`](roblox_security.md) | Security vulnerabilities & audit patterns: RemoteEvent vulnerabilities, client-side authority issues, DataStore problems, anti-cheat patterns, exploit detection, secure coding guidelines, audit checklists |
 | [`luau_patterns.md`](luau_patterns.md) | Reusable patterns for GhostCode skills: Skill architecture, Instance utilities, Serialization (JSON/table), Event handling (Signal, EventBus), State machines, Async patterns (Promise, Scheduler), Remote wrappers, Logging, Math helpers, Skill templates (Scanner, Executor) |
@@ -23,6 +25,25 @@ This folder contains comprehensive reference documentation for building GhostCod
 | [`datastore_manager.md`](datastore_manager.md) | DataStoreManager skill: robust DataStoreService wrapper with caching, validation, migration, backup. Player data management, ordered DataStores (leaderboards) |
 | [`animation_controller.md`](animation_controller.md) | AnimationController skill: manages animations, blending, procedural animation. Animation loading, playback control, blend trees (1D/2D), procedural animations (breathing, head look-at), IK |
 | [`pathfinding.md`](pathfinding.md) | Pathfinding skill: advanced navigation, path following, obstacle avoidance, patrol. Path creation, following, visualization, safe position finding, patrol controller |
+| [`sound_manager.md`](sound_manager.md) | SoundManager skill: comprehensive audio management including spatial sound, music systems, sound groups, and dynamic audio mixing |
+| [`particle_system.md`](particle_system.md) | ParticleSystem skill: manages particle effects, trails, beams, and visual effects with runtime control and pooling for performance |
+| [`chat_system.md`](chat_system.md) | ChatSystem skill: manages chat functionality including message processing, commands, filtering, channels, and UI integration for both legacy Chat and new TextChatService |
+| [`combat_system.md`](combat_system.md) | CombatSystem skill: provides a comprehensive combat framework including damage calculation, hitboxes, combos, abilities, and combat state management |
+| [`inventory_system.md`](inventory_system.md) | InventorySystem skill: provides a comprehensive item management system including inventory slots, stacking, equipment, containers, and serialization |
+| [`quest_system.md`](quest_system.md) | QuestSystem skill: provides a comprehensive quest/mission framework including objectives, rewards, progress tracking, and UI integration |
+
+### NINJAI Roblox Skills (Production-Grade Patterns)
+
+| File | Description |
+|------|-------------|
+| [`roblox_client_server.md`](roblox_client_server.md) | Client-server architecture: secure boundaries, RemoteEvent/Function patterns, server-authoritative gameplay |
+| [`roblox_networking.md`](roblox_networking.md) | Secure networking: argument validation, rate limiting, sanitization, distance checks, client prediction, UnreliableRemoteEvent |
+| [`roblox_datastores.md`](roblox_datastores.md) | DataStore patterns: session locking, atomic updates (UpdateAsync), retry logic with exponential backoff, ordered leaderboards |
+| [`roblox_modules_architecture.md`](roblox_modules_architecture.md) | ModuleScript architecture: Service/Controller patterns, Shared/Server/Client separation, dependency injection, bootstrap |
+| [`roblox_combat_systems.md`](roblox_combat_systems.md) | Server-authoritative combat: hit detection (arc, raycast, bounds), cooldowns, VFX replication, anti-exploit, lag compensation |
+| [`roblox_animations.md`](roblox_animations.md) | Animation workflow: Animator, AnimationTrack, markers, priorities, client vs server, tool animations, caching |
+| [`roblox_pathfinding_ai.md`](roblox_pathfinding_ai.md) | Pathfinding AI: PathfindingService, blocked recovery, patrol/chase patterns, performance optimization |
+| [`roblox_advanced_gui.md`](roblox_advanced_gui.md) | Advanced GUI: themes, draggable windows, animated dropdowns, bounding boxes with snap guides, virtualized explorer, undo/redo, schema-driven properties, Gui2Lua export |
 
 ## Quick Start
 
@@ -45,6 +66,22 @@ local logger = require(script.Parent.logger)
 local datastoreManager = require(script.Parent.datastore_manager)
 local animationController = require(script.Parent.animation_controller)
 local pathfinding = require(script.Parent.pathfinding)
+local soundManager = require(script.Parent.sound_manager)
+local particleSystem = require(script.Parent.particle_system)
+local chatSystem = require(script.Parent.chat_system)
+local combatSystem = require(script.Parent.combat_system)
+local inventorySystem = require(script.Parent.inventory_system)
+local questSystem = require(script.Parent.quest_system)
+
+-- NINJAI skills
+local clientServer = require(script.Parent.roblox_client_server)
+local networking = require(script.Parent.roblox_networking)
+local datastores = require(script.Parent.roblox_datastores)
+local modules = require(script.Parent.roblox_modules_architecture)
+local combat = require(script.Parent.roblox_combat_systems)
+local animations = require(script.Parent.roblox_animations)
+local pathfindingAI = require(script.Parent.roblox_pathfinding_ai)
+local advancedGUI = require(script.Parent.roblox_advanced_gui)
 ```
 
 ## Skill Development Workflow
@@ -89,6 +126,16 @@ skills/
 
 ### Navigation Skills
 - **Pathfinding** - Movement and navigation
+
+### NINJAI Production Patterns
+- **Client-Server** - Architecture boundaries
+- **Networking** - Secure communication
+- **DataStores** - Persistence patterns
+- **Modules** - Code organization
+- **Combat** - Gameplay systems
+- **Animations** - Visual systems
+- **Pathfinding AI** - Navigation systems
+- **Advanced GUI** - Editor-grade UI
 
 ## Contributing
 
