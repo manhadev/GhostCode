@@ -4,6 +4,15 @@
   <img src="assets/gifs/image.png" alt="GhostCode" width="400"/>
 </div>
 
+          ▄▄████████▄▄
+        ▐██████████████▌    GHOSTCODE!!!
+        ▐███  ████  ███▌
+        ▐███  ████  ███▌
+        ▐██████████████▌
+        ▐██████████████▌
+        ▐▌▐▌▐▌▐▌▐▌▐▌▐▌▐▌
+         ▘ ▝ ▘ ▝ ▘▝
+
 > **An autonomous AI with skills that lives inside Roblox**
 
 ---
