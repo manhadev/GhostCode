@@ -10,7 +10,7 @@
 -- Requisitos: loadstring e uma funcao HTTP do executor (request, syn.request,
 -- http_request...) ou HttpService quando rodando no servidor.
 
-local VERSION = "3.0"
+local VERSION = "3.1"
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -58,6 +58,9 @@ local DEFAULTS = {
 	temperature = 0.3,
 	maxSteps = 6,
 	autoRun = false,
+	autonomy = false,
+	missionSteps = 10,
+	autoMissions = 3,
 }
 
 local Config = {}
@@ -553,6 +556,28 @@ ESTILO
 - Responda em portugues do Brasil.
 - Seja especifico: diga o caminho da instancia e a propriedade que mudou.
 - Se algo falhar, leia o erro e tente outra abordagem antes de desistir.
+]==]
+
+local PLANNER_SYSTEM = [==[
+Voce e o GhostCode em modo missao. Recebe um objetivo do usuario e responde com um plano curto de 3 a 6 passos, um por linha, numerado, em portugues do Brasil.
+
+Regras do plano:
+- Cada passo precisa ser verificavel no cliente do Roblox.
+- Ordene do mais simples para o mais complexo.
+- Nao escreva codigo no plano.
+- Nada de markdown alem da numeracao.
+- Se o objetivo for impossivel no cliente (DataStore, servidor), diga isso em uma linha e proponha a versao possivel.
+]==]
+
+local VERIFIER_SYSTEM = [==[
+Voce e o verificador do GhostCode. Recebe o objetivo, o plano e o historico de execucao. Responda em uma unica linha:
+- OK, se o objetivo foi cumprido e o resultado foi visto na saida dos codigos.
+- FALTA: <o que falta>, se ainda nao foi cumprido.
+Nao execute nada. Nao escreva codigo. Nao invente resultado que nao esta no historico.
+]==]
+
+local IDEATOR_SYSTEM = [==[
+Voce e o GhostCode em autonomia continua. A partir do estado do jogo, proponha UMA proxima missao pequena, segura e verificavel no cliente. Responda em uma frase imperativa, sem codigo e sem markdown. Nao proponha nada destrutivo, nada que gaste dinheiro e nada que dependa do servidor.
 ]==]
 
 local function environmentSummary()
@@ -1160,6 +1185,7 @@ padS(chip, 0, 0, 10, 10)
 chip.Text = "carregando..."
 
 local openSettings
+local startMission
 
 chip.MouseButton1Click:Connect(function()
 	if openSettings then
@@ -1676,7 +1702,8 @@ local function updateChip()
 		model = "sem modelo"
 	end
 	local keyState = trim(Config.apiKey) == "" and "  ·  sem chave" or ""
-	local state = Config.autoRun and "  ·  auto" or ""
+	local state = (Config.autoRun and "  ·  auto" or "")
+		.. (Config.autonomy and "  ·  autonomia" or "")
 	chip.Text = p.name .. "  ·  " .. model .. keyState .. state .. "   ›"
 	if trim(Config.apiKey) == "" then
 		chip.TextColor3 = Color3.fromRGB(255, 190, 120)
@@ -1970,6 +1997,57 @@ function openSettings()
 		paintAuto()
 	end)
 
+	fieldLabel(bodyScroll, "MISSAO AUTONOMA", 130)
+	local goalBox = textField(
+		bodyScroll,
+		140,
+		"objetivo, ex.: deixe o ceu roxo e crie um letreiro",
+		""
+	)
+
+	local autonomyBtn = new("TextButton", {
+		LayoutOrder = 160,
+		Size = UDim2.new(1, 0, 0, 32),
+		BackgroundColor3 = PANEL,
+		BorderSizePixel = 0,
+		Font = FONT_BOLD,
+		Text = "",
+		TextColor3 = WHITE,
+		TextSize = 11,
+		AutoButtonColor = false,
+	}, bodyScroll)
+	round(autonomyBtn, UDim.new(0, 10))
+	stroke(autonomyBtn, GRAY)
+
+	local function paintAutonomy()
+		if draft.autonomy then
+			autonomyBtn.Text = "Autonomia continua: ligada (segue para a proxima missao)"
+			autonomyBtn.TextColor3 = Color3.fromRGB(255, 190, 120)
+		else
+			autonomyBtn.Text = "Autonomia continua: desligada (para ao fim da missao)"
+			autonomyBtn.TextColor3 = WHITE
+		end
+	end
+	paintAutonomy()
+
+	autonomyBtn.MouseButton1Click:Connect(function()
+		draft.autonomy = not draft.autonomy
+		paintAutonomy()
+	end)
+
+	local startBtn = new("TextButton", {
+		LayoutOrder = 150,
+		Size = UDim2.new(1, 0, 0, 32),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Font = FONT_BOLD,
+		Text = "Iniciar missao autonoma",
+		TextColor3 = BLACK,
+		TextSize = 12,
+		AutoButtonColor = false,
+	}, bodyScroll)
+	round(startBtn, UDim.new(0, 10))
+
 	local providerButtons = {}
 	local function paintProviders()
 		for _, item in ipairs(providerButtons) do
@@ -2022,7 +2100,7 @@ function openSettings()
 	paintProviders()
 
 	local persistNote = new("TextLabel", {
-		LayoutOrder = 130,
+		LayoutOrder = 170,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -2105,6 +2183,25 @@ function openSettings()
 	closeBtn.MouseButton1Click:Connect(close)
 	cancelBtn.MouseButton1Click:Connect(close)
 
+	startBtn.MouseButton1Click:Connect(function()
+		local d = readDraft()
+		local goal = trim(goalBox.Text)
+		if goal == "" then
+			status.Text = "Escreva o objetivo da missao primeiro."
+			status.TextColor3 = BAD_RED
+			return
+		end
+		Config.autonomy = d.autonomy
+		Config.provider = d.provider
+		Config.model = d.model
+		Config.baseUrl = d.baseUrl
+		Config.apiKey = trim(d.apiKey)
+		saveConfig()
+		updateChip()
+		close()
+		task.spawn(startMission, goal)
+	end)
+
 	saveBtn.MouseButton1Click:Connect(function()
 		local d = readDraft()
 		Config.provider = d.provider
@@ -2112,6 +2209,7 @@ function openSettings()
 		Config.apiKey = trim(d.apiKey)
 		Config.baseUrl = trim(d.baseUrl)
 		Config.autoRun = d.autoRun
+		Config.autonomy = d.autonomy
 
 		local saved = saveConfig()
 		updateChip()
@@ -2291,11 +2389,301 @@ local function manualRun(code)
 end
 
 -- ---------------------------------------------------------------------------
+-- Modo missao: planeja, executa, verifica e continua
+-- ---------------------------------------------------------------------------
+
+local Mission = {
+	goal = "",
+	plan = "",
+	step = 0,
+	status = "idle",
+	card = nil,
+}
+
+local function missionStatusText(status)
+	local map = {
+		planning = "planejando",
+		running = "executando",
+		verifying = "verificando",
+		done = "concluida",
+		stopped = "interrompida",
+		limit = "limite de passos",
+		error = "erro",
+	}
+	return map[status] or status
+end
+
+local function paintMissionCard()
+	local card = Mission.card
+	if not card or not card.label or not card.label.Parent then
+		return
+	end
+	card.label.Text = string.upper(missionStatusText(Mission.status))
+		.. "  ·  passo "
+		.. tostring(Mission.step)
+		.. "\n"
+		.. Mission.goal
+end
+
+local function addMissionCard(goal)
+	local content = addBotRow()
+	local box = new("Frame", {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = PANEL,
+		BorderSizePixel = 0,
+	}, content)
+	round(box, UDim.new(0, 10))
+	stroke(box, Color3.fromRGB(55, 55, 55))
+	padS(box, 8, 8, 10, 10)
+	local label = new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Font = FONT_BOLD,
+		Text = "",
+		TextColor3 = WHITE,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, box)
+	textSize(label, 11)
+	Mission.card = { label = label, goal = goal }
+	paintMissionCard()
+	return Mission.card
+end
+
+local function runMissionOnce(goal)
+	Mission.goal = goal
+	Mission.plan = ""
+	Mission.step = 0
+	Mission.status = "planning"
+	Mission.card = nil
+	addMissionCard(goal)
+	setFooterText("Missao: planejando...", SOFT)
+
+	local plan, planErr = callModel(Config, PLANNER_SYSTEM, {
+		{
+			role = "user",
+			content = "Objetivo: " .. goal .. "\n\nEstado do jogo:\n" .. environmentSummary(),
+		},
+	})
+	if not plan or trim(plan) == "" then
+		Mission.status = "error"
+		paintMissionCard()
+		local content = addBotRow()
+		addBotText(content, "Nao consegui planejar a missao.")
+		addNote(content, tostring(planErr or "resposta vazia"), BAD_RED, true)
+		return "error"
+	end
+
+	plan = trim(plan)
+	Mission.plan = plan
+	Mission.status = "running"
+	paintMissionCard()
+
+	local planCard = addBotRow()
+	addBotText(planCard, "Plano:\n" .. plan)
+
+	pushHistory("user", "Objetivo da missao: " .. goal)
+	pushHistory("assistant", plan)
+
+	local maxSteps = math.clamp(tonumber(Config.missionSteps) or 10, 4, 20)
+	local step = 0
+	local verifyTries = 0
+	local evidence = ""
+	local finished = false
+
+	while step < maxSteps and not CancelRequested do
+		step += 1
+		Mission.step = step
+		Mission.status = "running"
+		paintMissionCard()
+		setFooterText(
+			string.format("Missao: passo %d/%d - %s", step, maxSteps, providerName(Config.provider)),
+			SOFT
+		)
+
+		pushHistory("user", string.format(
+			"Missao: %s\nPlano:\n%s\n\nExecute agora o passo %d. Responda com um unico bloco lua. Se o objetivo inteiro ja estiver cumprido, responda apenas CONCLUIDO.",
+			goal,
+			plan,
+			step
+		))
+
+		local reply, err = callModel(Config, buildSystemPrompt(), History)
+		if not reply then
+			Mission.status = "error"
+			paintMissionCard()
+			local content = addBotRow()
+			addBotText(content, "A missao parou: o provedor nao respondeu.")
+			addNote(content, tostring(err), BAD_RED, true)
+			return "error"
+		end
+
+		reply = trim(reply)
+		if #reply > 12000 then
+			reply = string.sub(reply, 1, 12000)
+		end
+		pushHistory("assistant", reply)
+
+		local say, code = splitFences(reply)
+		local content = addBotRow()
+		if say ~= "" then
+			addBotText(content, say)
+		end
+
+		if code ~= "" then
+			addCode(content, code, false)
+			local ok, output = runLuau(code)
+			addOutput(content, output, not ok)
+			evidence = string.sub(evidence .. "\n" .. output, -4000)
+			pushHistory("user", string.format(
+				"Resultado (%s):\n%s",
+				ok and "sucesso" or "erro",
+				output
+			))
+			if not ok then
+				pushHistory("user", "O codigo falhou: " .. output .. "\nCorrija no proximo passo.")
+			end
+		else
+			Mission.status = "verifying"
+			paintMissionCard()
+			setFooterText("Missao: verificando o resultado...", SOFT)
+
+			local verdict, verifyErr = callModel(Config, VERIFIER_SYSTEM, {
+				{
+					role = "user",
+					content = "Objetivo: "
+						.. goal
+						.. "\nPlano:\n"
+						.. plan
+						.. "\nEvidencias:\n"
+						.. (evidence ~= "" and evidence or "(nenhuma saida de codigo)"),
+				},
+			})
+
+			local v = string.upper(trim(verdict or ""))
+			if v ~= "" and string.find(v, "^OK") and not string.find(v, "FALTA", 1, true) then
+				finished = true
+				break
+			end
+
+			verifyTries += 1
+			pushHistory("user", "Verificacao: "
+				.. tostring(verdict or verifyErr or "sem resposta")
+				.. "\nContinue a missao e resolva o que falta.")
+			if verifyTries > 2 then
+				break
+			end
+		end
+	end
+
+	if CancelRequested then
+		Mission.status = "stopped"
+	elseif finished then
+		Mission.status = "done"
+	else
+		Mission.status = "limit"
+	end
+	paintMissionCard()
+
+	local endCard = addBotRow()
+	if Mission.status == "done" then
+		addBotText(endCard, "Missao concluida e verificada.")
+	elseif Mission.status == "stopped" then
+		addBotText(endCard, "Missao interrompida pelo usuario.")
+	else
+		addNote(endCard, "Missao parou no limite de " .. maxSteps .. " passos sem verificacao final.", SOFT)
+	end
+
+	return Mission.status
+end
+
+local function proposeNextMission(previous)
+	local idea, err = callModel(Config, IDEATOR_SYSTEM, {
+		{
+			role = "user",
+			content = "Missao concluida: "
+				.. previous
+				.. "\n\nEstado do jogo:\n"
+				.. environmentSummary(),
+		},
+	})
+	if not idea then
+		return nil, err
+	end
+	idea = trim(idea)
+	local first = string.match(idea, "^[^\n]+") or idea
+	first = string.gsub(first, "^[%s%*%-%d%.%)]+", "")
+	first = trim(first)
+	if #first < 8 then
+		return nil, "proposta vazia"
+	end
+	return first
+end
+
+function startMission(goal)
+	goal = trim(goal or "")
+	if goal == "" then
+		addNotice("use /goal <objetivo> para iniciar uma missao")
+		return
+	end
+	if Busy then
+		addNotice("ja existe uma execucao em andamento; pare antes de iniciar outra")
+		return
+	end
+	if trim(Config.apiKey) == "" then
+		addNotice("configure a API key antes de iniciar uma missao.")
+		openSettings()
+		return
+	end
+
+	setBusy(true)
+	welcome.Visible = false
+	CancelRequested = false
+
+	local current = goal
+	local count = 0
+	local limit = math.clamp(tonumber(Config.autoMissions) or 3, 1, 6)
+
+	while current and not CancelRequested do
+		count += 1
+		local status = runMissionOnce(current)
+		if status ~= "done" then
+			break
+		end
+		if not Config.autonomy or CancelRequested or count >= limit then
+			break
+		end
+
+		setFooterText("Autonomia: propondo a proxima missao...", SOFT)
+		local nextGoal, ideaErr = proposeNextMission(current)
+		if not nextGoal then
+			local content = addBotRow()
+			addNote(content, "Autonomia encerrada: " .. tostring(ideaErr or "sem proxima proposta"), SOFT)
+			break
+		end
+
+		local content = addBotRow()
+		addBotText(content, "Proxima missao (autonomia): " .. nextGoal)
+		task.wait(1)
+		current = nextGoal
+	end
+
+	setBusy(false)
+	updateChip()
+end
+
+-- ---------------------------------------------------------------------------
 -- Comandos
 -- ---------------------------------------------------------------------------
 
 local HELP_TEXT = table.concat({
 	"Comandos:",
+	"/goal <objetivo> - missao autonoma: planeja, executa e verifica",
+	"/auto on|off - liga a autonomia continua (proxima missao sozinha)",
+	"/mission - status da missao atual",
 	"/config - provedor, modelo e API key",
 	"/model <id> - troca o modelo atual",
 	"/run <codigo> - executa Luau agora",
@@ -2305,6 +2693,7 @@ local HELP_TEXT = table.concat({
 	"/help - esta lista",
 	"",
 	"Fora dos comandos, escreva o que quer fazer no jogo. Ex.: \"deixe o ceu roxo e crie um letreiro\".",
+	"Para algo maior, use /goal: a IA faz um plano, executa passo a passo e confere o resultado.",
 }, "\n")
 
 local function runCommand(text)
@@ -2316,6 +2705,33 @@ local function runCommand(text)
 	elseif cmd == "help" or cmd == "ajuda" then
 		local content = addBotRow()
 		addBotText(content, HELP_TEXT)
+	elseif cmd == "goal" or cmd == "missao" then
+		rest = trim(rest)
+		if rest == "" then
+			addNotice("use /goal <objetivo>, por exemplo: /goal deixe o ceu roxo e crie um letreiro")
+		else
+			task.spawn(startMission, rest)
+		end
+	elseif cmd == "auto" or cmd == "autonomia" then
+		local v = string.lower(trim(rest))
+		if v == "on" or v == "1" or v == "ligar" then
+			Config.autonomy = true
+		elseif v == "off" or v == "0" or v == "desligar" then
+			Config.autonomy = false
+		else
+			Config.autonomy = not Config.autonomy
+		end
+		saveConfig()
+		updateChip()
+		addNotice("autonomia continua: " .. (Config.autonomy and "ligada" or "desligada"))
+	elseif cmd == "mission" or cmd == "status" then
+		addNotice(
+			"missao: "
+				.. missionStatusText(Mission.status)
+				.. " - passo "
+				.. tostring(Mission.step)
+				.. (Mission.goal ~= "" and (" - " .. Mission.goal) or "")
+		)
 	elseif cmd == "clear" or cmd == "limpar" then
 		clearLog()
 		welcome.Visible = true
@@ -2458,6 +2874,9 @@ shared.GhostCode = {
 	version = VERSION,
 	open = openSettings,
 	run = runLuau,
+	goal = function(text)
+		task.spawn(startMission, text)
+	end,
 	config = Config,
 	history = function()
 		return History
@@ -2473,6 +2892,7 @@ task.delay(0.6, function()
 	else
 		updateChip()
 		addNotice("Pronto: " .. providerName(Config.provider) .. " / " .. Config.model)
+		addNotice("Use /goal <objetivo> para uma missao autonoma, ou /help para os comandos.")
 	end
 end)
 

@@ -16,7 +16,7 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
-## GhostCode AI 3.0 (provider-driven)
+## GhostCode AI 3.1 (provider-driven, autonomous)
 
 `src/GhostCodeAI.lua.txt` keeps the same window as `GhostCodeBeta.lua.txt`, but
 the brain is now a real model: you pick the provider, paste your API key, choose
@@ -42,10 +42,31 @@ DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL
 | Action | How |
 |---|---|
 | Settings | click the provider bar or `Ctrl+G` |
+| Autonomous mission | `/goal deixe o ceu roxo e crie um letreiro` |
+| Continuous autonomy | `/auto on` (proposes and runs the next mission) |
+| Mission status | `/mission` |
 | Run a snippet now | `/run print(game.PlaceId)` |
 | Change model | `/model gpt-4o-mini` |
 | Forget the chat | `/reset` |
 | Stop the agent | the square button, or `/stop` |
+
+### Autonomous missions
+
+`/goal` turns GhostCode into a task agent instead of a chat:
+
+1. **plan** - the model writes 3 to 6 verifiable steps for the goal;
+2. **act** - it gets one step per turn, answers with a Luau block, GhostCode
+   runs it and sends the output back;
+3. **verify** - when the model says `CONCLUIDO`, a second call checks the
+   evidence and answers `OK` or `FALTA: ...`; if something is missing, the loop
+   keeps fixing it;
+4. **continue** - with `/auto on`, after a verified mission the model reads the
+   game state, proposes the next small mission and starts it (up to 3 per run).
+
+Mission mode runs code without asking at every step, because you started the
+mission yourself. The square button and `/stop` abort between steps. The step
+cap is 10 per mission; `/auto on` adds at most 3 missions per run.
+
 
 The API key is stored only on your machine, at `GhostCode/config.json` in the
 executor workspace. It is never written to this repository. If the executor has
