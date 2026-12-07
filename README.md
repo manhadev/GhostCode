@@ -16,7 +16,7 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
-## GhostCode AI 3.1 (provider-driven, autonomous)
+## GhostCode AI 3.2 (provider-driven, autonomous)
 
 `src/GhostCodeAI.lua.txt` keeps the same window as `GhostCodeBeta.lua.txt`, but
 the brain is now a real model: you pick the provider, paste your API key, choose
@@ -31,7 +31,8 @@ model decides the next step.
 1. Run `src/GhostCodeAI.lua.txt` in an executor (it needs `loadstring` and an
    HTTP function such as `request`, `syn.request` or `http_request`).
 2. The settings screen opens on first run. Pick a provider, paste the key and
-   confirm the model id.
+   confirm the model id. When you press **Salvar**, the settings window closes
+   and the chat interface opens focused, ready to talk and run Luau.
 3. Type what you want in the game, e.g. `deixe o ceu roxo e crie um letreiro`.
 
 **Providers built in:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq,
@@ -63,14 +64,31 @@ DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL
 4. **continue** - with `/auto on`, after a verified mission the model reads the
    game state, proposes the next small mission and starts it (up to 3 per run).
 
-Mission mode runs code without asking at every step, because you started the
-mission yourself. The square button and `/stop` abort between steps. The step
-cap is 10 per mission; `/auto on` adds at most 3 missions per run.
+Mission mode runs code automatically at each step, because you approved the
+mission once. With automatic execution off, GhostCode asks for that approval
+before the first step; `Sempre` also turns automatic execution on. The square
+button, `/stop`, or closing the window abort between steps. Limits: 10 steps per
+mission and 3 missions per run by default, adjustable in the config.
 
+**Security limits in this build**
 
-The API key is stored only on your machine, at `GhostCode/config.json` in the
-executor workspace. It is never written to this repository. If the executor has
-no `writefile`, the key lives only for the session.
+- The execution environment has no `getgenv`, `loadstring`, `getrenv` or
+  fallback to the executor globals; only the documented API is exposed.
+- Code runs under a Luau instruction hook with an 8-second wall clock cap.
+  `task.spawn`, `task.delay` and `task.defer` callbacks get their own guard.
+  If the executor lacks `debug.sethook` or `setfenv`, execution is refused.
+- API output and game text are capped and labelled as untrusted data before
+  going back to the model, so a sign or attribute cannot inject instructions.
+- Provider URLs must be `https://` (plain `http://` only for localhost) and
+  responses are capped.
+- `shared.GhostCode` exposes only status and the settings opener; it cannot run
+  code or read the key.
+
+The API key is stored only on your machine, at `GhostCode/secret` in the
+executor workspace, lightly obfuscated (base64 + XOR). `GhostCode/config.json`
+keeps the non-secret settings and never the key. Older plaintext keys are
+migrated on load. If the executor has no `writefile`, the key lives only for the
+session. Nothing is written to this repository.
 
 The model can only do what the client can: it can read and change the DataModel,
 build UIs, inspect the game and run Luau. DataStore and server-only services are
@@ -135,7 +153,7 @@ GhostCode runs as a **LocalScript**, giving it access to the entire client-side 
 | **Physics** | `BasePart`, `Vector3`, `CFrame`, `RaycastParams`, `OverlapParams` |
 | **Networking** | `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `BindableFunction` |
 | **Data** | `DataStoreService`, `HttpService`, `JsonEncode`, `JsonDecode` |
-| **Scripting** | `loadstring`, `require`, `getfenv`, `setfenv`, `debug` library |
+| **Scripting** | `require`, functions, events, `task`, `string`, `table`, `math` |
 
 **Anything a LocalScript can do, GhostCode can do — autonomously.**
 
