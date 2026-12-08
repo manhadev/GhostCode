@@ -1,4 +1,4 @@
-local SYNC_URL = "https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/src/server/ghost_server.py"
+local SYNC_URL = "http://0.0.0.0:8080"
 local SYNC_TOKEN = "GhostCodeTokenx"
 local BACKGROUND_TRAINING = true
 local USE_VOICE = true --  ATENÇÃO VOCÊ PRECISA COLOCAR O GhostCode_voice.json NO SEU WORKSPACE DO NAVEGADOR 
