@@ -6,7 +6,7 @@ from collections import defaultdict, deque
 from aiohttp import web
 
 DATA_FILE = os.environ.get("GHOST_DATA", "ghost_shared.json")
-TOKEN = os.environ.get("GHOST_TOKEN", "")
+TOKEN = os.environ.get("GHOST_TOKEN", "GhostCodeTokenx")
 MIN_VOTES = int(os.environ.get("GHOST_MIN_VOTES", "1"))
 PORT = int(os.environ.get("PORT", "8080"))
 MIN_LEN, MAX_LEN = 8, 240
