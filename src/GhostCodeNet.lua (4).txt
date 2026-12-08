@@ -1,7 +1,7 @@
-local SYNC_URL = "" -- URL do servidor compartilhado (ghost_server.py). Vazio = desligado
+local SYNC_URL = "https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/src/server/ghost_server.py"
 local SYNC_TOKEN = "" -- mesmo valor de GHOST_TOKEN no servidor (opcional)
-local BACKGROUND_TRAINING = true -- false = não treina em segundo plano (use com o GhostCode_brain.json)
-local USE_VOICE = true -- false = não carrega o GPT de voz (GhostCode_voice.json)
+local BACKGROUND_TRAINING = true
+local USE_VOICE = true --  ATENÇÃO VOCÊ PRECISA COLOCAR O GhostCode_voice.json NO SEU WORKSPACE DO NAVEGADOR 
 
 -- RoLLM (MIT) Copyright (c) 2024-2026 rustyspotted: GPT, tokenizador BPE, AdamW e amostragem (convertido e embutido)
 local RoLLM = (function()
