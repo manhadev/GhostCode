@@ -55,7 +55,7 @@ No external bots. No injected DLLs. No model weights baked into the repo.
 
 **Provedores prontos:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI Grok e qualquer endpoint compatível com OpenAI (você informa a base URL).
 
-**Limites de segurança desta build:** sem `getgenv`, `loadstring` ou `getrenv` no ambiente de execução; hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a API key fica só na sua máquina (`GhostCode/secret`), nunca neste repositório.
+**Limites de segurança desta build:** sem `getgenv`, `loadstring` ou `getrenv` no ambiente de execução; hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a API key fica só na sua máquina (`GhostCode/secret`, em texto puro, sem ofuscação), nunca neste repositório.
 
 ⚠️ **Só para estudo e para os seus próprios lugares.** Usar isso em jogo de outra pessoa viola os Termos de Uso do Roblox.
 
@@ -203,7 +203,7 @@ Mission mode runs code automatically at each step, because you approved the miss
 
 ### Configuration
 
-Everything non-secret lives in `GhostCode/config.json` inside your executor workspace; the key lives in `GhostCode/secret`, lightly obfuscated (base64 + XOR) and never in this repo. Older plaintext keys are migrated on load. Without `writefile`, the key lasts for the session only.
+Everything non-secret lives in `GhostCode/config.json` inside your executor workspace; the key lives in `GhostCode/secret` as plain text and never in this repo. Keys saved by older builds (base64 + XOR) have to be re-entered once. Without `writefile`, the key lasts for the session only.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -229,6 +229,7 @@ This build assumes the model is **untrusted input** and treats the client as a h
 | **Prompt isolation** | API output and game text are capped and labelled untrusted data before going back to the model, so a sign or attribute cannot inject instructions |
 | **Transport** | provider URLs must be `https://` (plain `http://` only for localhost) and responses are size-capped |
 | **Surface area** | `shared.GhostCode` exposes only status and the settings opener — it cannot run code or read the key |
+| **Key at rest** | plain text at `GhostCode/secret`, by design: nothing in this project is hidden or encoded. Any other script in your executor can read that file, so treat the machine as trusted |
 
 ## Client-side API access
 
@@ -358,7 +359,7 @@ Yes. GhostCode calls your provider directly with your key; there is no proxy and
 <details>
 <summary><b>Where is my key stored?</b></summary>
 
-Only on your machine, at `GhostCode/secret` in the executor workspace, obfuscated with base64 + XOR. It is never written to this repository and never sent anywhere except your chosen provider.
+Only on your machine, at `GhostCode/secret` in the executor workspace, as plain text — no encoding, no obfuscation. It is never written to this repository and never sent anywhere except your chosen provider.
 </details>
 
 <details>

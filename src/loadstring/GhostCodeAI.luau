@@ -79,67 +79,8 @@ local function hasFS()
 end
 
 local SECRET_FILE = "GhostCode/secret"
-local SECRET_MASK = 0x5D
 
-local function xorByte(a, b)
-	if type(bit32) == "table" and type(bit32.bxor) == "function" then
-		return bit32.bxor(a, b)
-	end
-	local result, bit = 0, 1
-	for _ = 1, 8 do
-		local x, y = a % 2, b % 2
-		if x ~= y then
-			result += bit
-		end
-		a, b, bit = math.floor(a / 2), math.floor(b / 2), bit * 2
-	end
-	return result
-end
-
-local function encodeSecret(value)
-	value = tostring(value or "")
-	if value == "" then
-		return ""
-	end
-	local bytes = {}
-	for i = 1, #value do
-		bytes[i] = xorByte(string.byte(value, i), SECRET_MASK)
-	end
-	local ok, encoded = pcall(function()
-		return HttpService:Base64Encode(string.char(table.unpack(bytes)))
-	end)
-	if ok and type(encoded) == "string" then
-		return "b64:" .. encoded
-	end
-	return "raw:" .. value
-end
-
-local function decodeSecret(value)
-	if type(value) ~= "string" or value == "" then
-		return ""
-	end
-	local kind, payload = string.match(value, "^(%a+):(.*)$")
-	if not kind then
-		return ""
-	end
-	if kind == "raw" then
-		return payload
-	end
-	if kind ~= "b64" then
-		return ""
-	end
-	local ok, decoded = pcall(function()
-		return HttpService:Base64Decode(payload)
-	end)
-	if not ok or type(decoded) ~= "string" then
-		return ""
-	end
-	local bytes = {}
-	for i = 1, #decoded do
-		bytes[i] = string.char(xorByte(string.byte(decoded, i), SECRET_MASK))
-	end
-	return table.concat(bytes)
-end
+-- A chave e gravada em texto puro, sem ofuscacao: tudo neste projeto e legivel.
 
 local function readConfig()
 	local data = nil
@@ -170,7 +111,7 @@ local function readConfig()
 	if hasFS() and isfile(SECRET_FILE) then
 		local ok, raw = pcall(readfile, SECRET_FILE)
 		if ok and type(raw) == "string" then
-			local key = decodeSecret(trim(raw))
+			local key = trim(raw)
 			if key ~= "" then
 				data.apiKey = key
 			end
@@ -201,7 +142,7 @@ local function saveConfig()
 	safe.apiKey = ""
 	local ok = pcall(writefile, CONFIG_FILE, HttpService:JSONEncode(safe))
 	if ok then
-		pcall(writefile, SECRET_FILE, encodeSecret(trim(Config.apiKey)))
+		pcall(writefile, SECRET_FILE, trim(Config.apiKey))
 	end
 	return ok
 end
@@ -3260,7 +3201,7 @@ task.delay(0.6, function()
 	if trim(Config.apiKey) == "" then
 		local content = addBotRow()
 		addBotText(content, "Bem-vindo. Escolha o provedor e cole a sua API key para comecar.")
-		addNote(content, "A chave fica so nesta maquina, em GhostCode/secret (ofuscada).", SOFT)
+		addNote(content, "A chave fica so nesta maquina, em GhostCode/secret (texto puro).", SOFT)
 		openSettings()
 	else
 		updateChip()
