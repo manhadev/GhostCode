@@ -37,25 +37,31 @@ No external bots. No injected DLLs. No model weights baked into the repo.
 **Instalação em 3 passos**
 
 1. Abra `src/loadstring/GhostCodeAI.luau` e execute em um executor com `loadstring` e uma função HTTP (`request`, `syn.request`, `http_request`…).
-2. Na tela de configuração, escolha o provedor, cole a API key e confirme o modelo. Clique em **Salvar**.
+2. Clique no modelo no topo ou use `/config` para abrir o **API Selector** (script separado `src/loadstring/GhostCodeSetup.luau`): escolha o provedor, cole a API key, busque/escolha o modelo e clique em **Aplicar**.
 3. Digite o que você quer no jogo — em português mesmo, o modelo entende.
 
-**Comandos** (todos têm apelido em português)
+**Comandos**
 
 | Ação | Comando |
 |---|---|
-| Missão autônoma | `/goal <objetivo>` ou `/missao <objetivo>` |
-| Autonomia contínua | `/auto on` / `/autonomia on` |
-| Status da missão | `/mission` / `/status` |
+| Abrir o API Selector | `/config` |
+| Ativar skills | `/skills` |
+| Missão autônoma | `/goal <objetivo>` |
+| Autonomia contínua | `/autonomy` |
+| Aprovação automática | `/auto` |
+| Escopo de análise | `/scope ReplicatedStorage/Remotes` · `/scope off` |
+| Status | `/status` |
 | Rodar um trecho de Luau | `/run print(game.PlaceId)` |
-| Trocar o modelo | `/model gpt-4o-mini` / `/modelo …` |
-| Limpar a conversa | `/reset` |
-| Parar o agente | botão quadrado, ou `/stop` / `/parar` |
-| Ajuda | `/help` / `/ajuda` |
+| Trocar o modelo | `/model gpt-4o-mini` |
+| Trocar o provedor | `/provider openrouter` |
+| Limpar a conversa | `/clear` |
+| Limpar conversa e memória | `/reset` |
+| Parar o agente | botão quadrado, ou `/stop` |
+| Ajuda | `/help` |
 
 **Provedores prontos:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI Grok e qualquer endpoint compatível com OpenAI (você informa a base URL).
 
-**Limites de segurança desta build:** sem `getgenv`, `loadstring` ou `getrenv` no ambiente de execução; hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a API key fica só na sua máquina (`GhostCode/secret`, em texto puro, sem ofuscação), nunca neste repositório.
+**Limites de segurança desta build:** hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a análise é limitada ao caminho/escopo pedido, nunca ao jogo inteiro; a API key fica só na sua máquina (`GhostCode/secret` e `GhostCode/keys/`, em texto puro, sem ofuscação), nunca neste repositório.
 
 ⚠️ **Só para estudo e para os seus próprios lugares.** Usar isso em jogo de outra pessoa viola os Termos de Uso do Roblox.
 
@@ -122,7 +128,7 @@ It is not a script hub with a chat skin. It is a loop: **plan → act → observ
 
 1. **Get a key** from your provider (OpenAI, Anthropic, Gemini, DeepSeek, Groq, Mistral, xAI or OpenRouter).
 2. **Run the agent** — open [`src/loadstring/GhostCodeAI.luau`](src/loadstring/GhostCodeAI.luau) in an executor that exposes `loadstring` and an HTTP function (`request`, `syn.request`, `http_request`).
-3. **Configure** — the settings screen opens on first run. Pick a provider, paste the key, confirm the model id, press **Salvar**. The chat opens focused and ready.
+3. **Configure** — clique no modelo no topo ou use `/config`: o **API Selector** separado (`GhostCodeSetup.luau`) abre com provedor, chave, modelos, tools e GitHub. Aplique e continue no chat.
 4. **Talk to it** — type what you want in the game, in plain language.
 
 ```lua
