@@ -199,16 +199,8 @@ No training runs. No model weights. Just code that writes code.
       <a href="https://github.com/manhadev">
         <img src="https://github.com/manhadev.png" width="80px;" alt="manhadev"/>
         <br />
-        <sub><b>moonfederal</b></sub>
+        <sub><b>manhadev/moon</b></sub>
       </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/moonskzkey">
-        <img src="https://github.com/moonskzkey.png" width="80px;" alt="moonskzkey"/>
-        <br />
-        <sub><b>moonskzkey</b></sub>
-      </a>
-    </td>
     <td align="center">
       <a href="https://github.com/BahServerSide">
         <img src="https://github.com/BahServerSide.png" width="80px;" alt="BahServerSide"/>
