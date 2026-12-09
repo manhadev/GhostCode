@@ -30,7 +30,7 @@ Esta pasta guarda os pesos de um **classificador de intenção** — uma MLP peq
 
 **Arquitetura:** `256 → Dense(512)+ReLU → Dense(384)+ReLU → Dense(8)` → 331.656 parâmetros.
 
-**Estado atual: snapshot de pesquisa, não um modelo pronto para produção.** Os pesos das camadas 1 e 2 estão íntegros (nos arquivos com `HERE` no nome), os `.bin` de bias estão **corrompidos** (foram salvos como texto UTF-8 em vez de float32) e o `layer_3_weights.bin` também. O `metadata.json` descreve uma **outra geração** do modelo (512→1024→2048→128, 2,9 mi de parâmetros, inicialização em zeros) que não é a que o código carrega.
+**Estado atual: snapshot de pesquisa, não um modelo pronto para produção.** Os pesos das camadas 1 e 2 estão íntegros (nos arquivos com `HERE` no nome), os `.bin` de bias estão **corrompidos** (foram salvos como texto UTF-8 em vez de float32) e o `layer_3_weights.bin` foi **removido** do repositório por estar corrompido e não ter fonte de recuperação. O `metadata.json` descreve uma **outra geração** do modelo (512→1024→2048→128, 2,9 mi de parâmetros, inicialização em zeros) que não é a que o código carrega.
 
 **O que funciona:** os biases corretos estão em `layer_*_biases.json`; os pesos de L1 e L2 estão em `layer_1_weightsHERE.bin` (512×256) e `layer_2_weightsHERE.bin` (384×512); o vocabulário está em `vocab (1).json`.
 
@@ -40,15 +40,16 @@ Esta pasta guarda os pesos de um **classificador de intenção** — uma MLP peq
 
 ## Status
 
-> ⚠️ **This folder is a research snapshot, not a runnable model.** Weights from two different generations of the network are mixed together, and four binary files were saved through a lossy text encoding, which replaces most bytes with `U+FFFD`.
+> ⚠️ **This folder is a research snapshot, not a runnable model.** Weights from two different generations of the network are mixed together, and binary files were saved through a lossy text encoding, which replaces most bytes with `U+FFFD`. The layer-3 weights were beyond repair and have been removed.
 
 | | Today |
 |---|---|
 | **Intact** | `layer_1_weightsHERE.bin` (512×256), `layer_2_weightsHERE.bin` (384×512), the three `*_biases.json`, `vocab (1).json` |
-| **Corrupted** | `layer_1_biases.bin` (53% of bytes are `U+FFFD`), `layer_2_biases.bin` (56%), `layer_3_biases.bin` (70%), `layer_3_weights.bin` (68%, and 22,231 bytes where 12,288 were expected) |
+| **Corrupted** | `layer_1_biases.bin` (53% of bytes are `U+FFFD`), `layer_2_biases.bin` (56%), `layer_3_biases.bin` (70%) |
+| **Removed** | `layer_3_weights.bin` — 68% corrupted and the wrong size (22,231 B for a 12,288 B tensor). Deleted from the repo: nothing here can rebuild it, and shipping it only guaranteed garbage logits |
 | **Missing** | `layer_1_weights.bin` — the 512×256 weights exist only under the placeholder name `layer_1_weightsHERE.bin` |
 | **Contradictory** | `metadata.json` describes a 2,886,784-parameter network (512→1024→2048→128, zero-initialised) — a different generation from the 331,656-parameter network that the README and the loader describe |
-| **Result** | `GhostCode_Integration.lua.txt` loads without errors but classifies noise: the corrupted `.bin` files are read as if they were valid float32, and the JSON bias fallback is never reached |
+| **Result** | The loader now fails closed: with no layer-3 weights it sets `Intent.Ready = false` and the classifier stays off instead of returning confident noise |
 
 ## Overview
 
@@ -103,7 +104,7 @@ Weights are stored **row-major, `[out][in]`** — the `PyTorch` `Linear` convent
 | `layer_1_biases.bin` | expected 2,048 B | 3,172 B | ❌ corrupted (`U+FFFD` text) |
 | `layer_2_biases.bin` | expected 1,536 B | 2,435 B | ❌ corrupted |
 | `layer_3_biases.bin` | expected 32 B | 60 B | ❌ corrupted |
-| `layer_3_weights.bin` | expected 12,288 B | 22,231 B | ❌ corrupted and wrong size |
+| `layer_3_weights.bin` | expected 12,288 B | — | ❌ removed — was 22,231 B, 68% corrupted |
 | `layer_1_weights.bin` | 1,024 × 512 | — | ❌ missing (that shape belongs to the other generation) |
 
 > **The vocabulary is 710,164 entries, but the extractor only looks at the first 180 — and 179 of those are `_G`-prefixed API names containing a space** (`_G AbsolutePosition`, `_G InputBegan`…). The tokenizer splits on `%w+`, so a multi-word entry can never match a token: the only vocabulary word a player can actually hit is the literal `_G` at index 1. In practice, every feature comes from the residual hash. Fixing or replacing this list is the highest-leverage change in the folder — see [Known issues](#known-issues).
@@ -159,7 +160,7 @@ b1 = np.array(json.loads((P / "layer_1_biases.json").read_text()), dtype="<f4")
 W2 = np.fromfile(P / "layer_2_weightsHERE.bin", "<f4").reshape(384, 512)
 b2 = np.array(json.loads((P / "layer_2_biases.json").read_text()), dtype="<f4")
 b3 = np.array(json.loads((P / "layer_3_biases.json").read_text()), dtype="<f4")
-# W3 = np.fromfile(P / "layer_3_weights.bin", "<f4").reshape(8, 384)  # corrupted today
+# W3 = np.fromfile(P / "layer_3_weights.bin", "<f4").reshape(8, 384)  # removed — re-export it
 
 x  = np.array(feats(text, json.loads((P / "vocab (1).json").read_text())))
 h1 = np.maximum(W1 @ x  + b1, 0)
@@ -184,13 +185,13 @@ It degrades quietly: with `Intent.Ready == false`, `predict` returns `nil, 0` an
 <details>
 <summary><b>1. Four binaries were saved as text</b></summary>
 
-`layer_1_biases.bin`, `layer_2_biases.bin`, `layer_3_biases.bin` and `layer_3_weights.bin` contain UTF-8 replacement characters (`EF BF BD`) on 53–70% of their bytes. They went through a text-mode round trip — probably a copy/paste or an editor that re-encoded them. The original values survive only in the `*_biases.json` files, and not at all for the layer-3 weights.
+The three bias files — and the layer-3 weights before they were removed — were saved through a text-mode round trip: 53–70% of their bytes are UTF-8 replacement characters (`EF BF BD`). Probably a copy/paste or an editor that re-encoded them. The original values survive in the `*_biases.json` files, and for the layer-3 weights they do not survive at all.
 </details>
 
 <details>
-<summary><b>2. <code>layer_3_weights.bin</code> cannot be recovered from this repo</b></summary>
+<summary><b>2. <code>layer_3_weights.bin</code> was removed — it cannot be rebuilt here</b></summary>
 
-It is 22,231 bytes where 8×384×4 = 12,288 were expected, and it is corrupted. Without the training checkpoint (or a retrain), the network cannot produce meaningful logits. Everything upstream of it is intact.
+It was 22,231 bytes where 8×384×4 = 12,288 were expected, with 68% of its bytes replaced by `U+FFFD`. No source in this repository can reconstruct those 3,072 floats, so the file was deleted rather than kept as a trap that loads "successfully" and returns garbage. The cost is transparent: `Intent.load()` now returns `false`, `Intent.Ready` stays `false`, and `predict` returns `nil, 0` until the weights are re-exported from the training checkpoint. Everything upstream of that layer is intact and tested.
 </details>
 
 <details>
@@ -236,7 +237,7 @@ git mv parameter/layer_1_weightsHERE.bin parameter/layer_1_weights.bin
 git mv parameter/layer_2_weightsHERE.bin parameter/layer_2_weights.bin
 ```
 
-**3 · Re-export `layer_3_weights.bin`** — 8×384 float32, row-major, from the training checkpoint. Nothing in this repository can regenerate it.
+**3 · Re-export `layer_3_weights.bin`** — 8×384 float32, row-major, from the training checkpoint, and commit it back. Nothing in this repository can regenerate it; the corrupted copy was removed for that reason.
 
 **4 · Make `metadata.json` describe the generation you keep** — same shapes, same `total_parameters`, and drop the zero-initialisation note for a trained model.
 
@@ -246,7 +247,7 @@ git mv parameter/layer_2_weightsHERE.bin parameter/layer_2_weights.bin
 import pathlib
 
 expected = {
-    "layer_1_weights.bin": (512, 256),
+    "layer_1_weights.bin": (512, 256),   # after steps 1-3
     "layer_2_weights.bin": (384, 512),
     "layer_3_weights.bin": (8, 384),
 }
