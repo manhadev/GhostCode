@@ -196,8 +196,8 @@ No training runs. No model weights. Just code that writes code.
 <table>
   <tr>
     <td align="center">
-      <a href="https://github.com/moonfederal">
-        <img src="https://github.com/moonfederal.png" width="80px;" alt="moonfederal"/>
+      <a href="https://github.com/manhadev">
+        <img src="https://github.com/manhadev.png" width="80px;" alt="manhadev"/>
         <br />
         <sub><b>moonfederal</b></sub>
       </a>
