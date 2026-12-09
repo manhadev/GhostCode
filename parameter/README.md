@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="../assets/gifs/ghost_ideas_slow.gif" width="120" alt="GhostCode thinking" />
+
 <h1>GhostCode Intent Classifier</h1>
 
 **A 331,656-parameter MLP that reads a player's message and guesses what they want next.**

@@ -312,9 +312,14 @@ Writing your own skill? Start with [`skills/README.md`](skills/README.md) and [`
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="assets/gifs/demo.gif" width="200" alt="GhostCode demo" /><br /><sub><b>Live demo</b></sub></td>
-<td align="center"><img src="assets/gifs/dev.gif" width="200" alt="GhostCode dev" /><br /><sub><b>Building in-game</b></sub></td>
-<td align="center"><img src="assets/gifs/vuln.gif" width="200" alt="Vulnerability scan" /><br /><sub><b>Security audit</b></sub></td>
+<td align="center"><img src="assets/gifs/demo.gif" width="190" alt="GhostCode demo" /><br /><sub><b>Live demo</b></sub></td>
+<td align="center"><img src="assets/gifs/dev.gif" width="190" alt="GhostCode dev" /><br /><sub><b>Building in-game</b></sub></td>
+<td align="center"><img src="assets/gifs/vuln.gif" width="190" alt="Vulnerability scan" /><br /><sub><b>Security audit</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/gifs/neon.gif" width="190" alt="GhostCode neon" /><br /><sub><b>Neon mode</b></sub></td>
+<td align="center"><img src="assets/gifs/support.gif" width="190" alt="GhostCode terminal" /><br /><sub><b>At the terminal</b></sub></td>
+<td align="center"><img src="assets/gifs/ghost_ideas_slow.gif" width="190" alt="GhostCode ideas" /><br /><sub><b>Thinking</b></sub></td>
 </tr>
 </table>
 </div>
@@ -323,24 +328,30 @@ Writing your own skill? Start with [`skills/README.md`](skills/README.md) and [`
 
 ```text
 GhostCode/
-├── src/
-│   ├── loadstring/
-│   │   ├── GhostCodeAI.luau               # AI 3.2 — provider-driven agent (current)
-│   │   ├── GhostCodeBeta.lua              # earlier local-brain build
-│   │   ├── GhostCodeBeta2Adapter.lua      # adapter layer for Beta
-│   │   ├── GhostCodeNet.lua (4).txt       # networking build
-│   │   └── GhostCode_Integration.lua.txt  # integration helpers
-│   ├── neural/
-│   │   └── LuauNet.lua                    # tiny online-trained LM (experimental)
-│   └── server/
-│       └── ghost_server.py                # optional aiohttp server for a shared snippet pool
-├── skills/                                # 32 reference docs for building skills
-├── api/
-│   └── Wikipedia.lua                      # offline-friendly knowledge lookup module
-├── parameter/                             # experimental MLP weights + metadata.json
-├── assets/gifs/                           # logo, banner and animations
-└── README.md
+├── luau/                          # the product — one core, two hosts
+│   ├── src/
+│   │   ├── core/                  # agent loop · session · memory · protocol · prompts · cost
+│   │   ├── tools/                 # tool definitions + capability policy
+│   │   ├── skills/                # deterministic Luau actions
+│   │   └── hosts/
+│   │       ├── roblox/            # DataModel tools · ScreenGui kit · sandbox · HTTP
+│   │       └── lune/              # fs · git · shell tools for the terminal host
+│   ├── build/                     # darklua → dist/GhostCode.lua (single file)
+│   └── test/                      # Luau tests with a mocked DataModel
+├── apps/
+│   ├── studio/                    # Roblox Studio plugin (same core)
+│   ├── cli/                       # `ghostcode` terminal wrapper
+│   └── bridge/                    # optional: MCP · web · sync
+├── python/                        # offline: dataset · trainer · eval · rag index
+├── packages/protocol/             # JSON-RPC schema + generated TS types (bridge only)
+├── skills/                        # 32 reference docs for building skills
+├── api/ · parameter/ · assets/    # knowledge module · intent classifier · artwork
+├── src/                           # current runtime (being migrated into luau/)
+├── docs/ · examples/              # guides and runnable samples
+└── .github/workflows/             # CI: selene · stylua · luau-analyze · lune test · bundle
 ```
+
+> **Scaffold in progress.** `luau/`, `apps/`, `python/`, `packages/`, `docs/`, `examples/` and `.github/workflows/` exist as empty folders today — the running code is still in `src/loadstring/`, and that keeps working while the runtime is migrated module by module.
 
 ## FAQ
 
@@ -376,11 +387,22 @@ An earlier experiment with a tiny in-client network (`LuauNet.lua`, an MLP descr
 
 ## Contributing
 
+<table>
+<tr>
+<td width="62%" valign="top">
+
 Issues and pull requests are welcome — new skills, new providers, better prompts, security fixes.
 
 1. Open an issue describing what you want to change.
 2. For a new skill, follow the shape documented in [`skills/README.md`](skills/README.md).
-3. Keep the security model intact: no unsandboxed execution, no key leakage, no plaintext storage.
+3. Keep the security model intact: no unsandboxed execution, no key committed to this repository, no silent failures.
+
+</td>
+<td width="38%" align="center">
+  <img src="assets/gifs/support.gif" width="230" alt="GhostCode at the terminal" />
+</td>
+</tr>
+</table>
 
 ## Contributors
 
