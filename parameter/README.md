@@ -91,24 +91,6 @@ input 256  →  Dense(512) + ReLU  →  Dense(384) + ReLU  →  Dense(8)  →  a
 
 Weights are stored **row-major, `[out][in]`** — the `PyTorch` `Linear` convention, so `W[o][i]` is flat index `(o-1)*in + i`. Biases are one vector per layer. Everything is little-endian `float32` with no header, no magic bytes, no versioning.
 
-## Files
-
-| File | Shape | Size | Status |
-|---|---|---|---|
-| `vocab (1).json` | 710,164 strings | 23.3 MB | ✅ valid — but see the note below |
-| `layer_1_weightsHERE.bin` | 512 × 256 | 524,288 B | ✅ valid weights, ⚠️ placeholder name |
-| `layer_2_weightsHERE.bin` | 384 × 512 | 786,432 B | ✅ valid weights, ⚠️ placeholder name |
-| `layer_1_biases.json` | 512 floats | 10.8 KB | ✅ valid — source of truth |
-| `layer_2_biases.json` | 384 floats | 8.2 KB | ✅ valid — source of truth |
-| `layer_3_biases.json` | 8 floats | 178 B | ✅ valid — source of truth |
-| `metadata.json` | — | 1.6 KB | ⚠️ describes the other generation |
-| `layer_2_weights.bin` | 2,048 × 1,024 | 8.0 MB | ⚠️ every value is `0.0` (zero-initialised, untrained) |
-| `layer_1_biases.bin` | expected 2,048 B | 3,172 B | ❌ corrupted (`U+FFFD` text) |
-| `layer_2_biases.bin` | expected 1,536 B | 2,435 B | ❌ corrupted |
-| `layer_3_biases.bin` | expected 32 B | 60 B | ❌ corrupted |
-| `layer_3_weights.bin` | expected 12,288 B | — | ❌ removed — was 22,231 B, 68% corrupted |
-| `layer_1_weights.bin` | 1,024 × 512 | — | ❌ missing (that shape belongs to the other generation) |
-
 > **The vocabulary is 710,164 entries, but the extractor only looks at the first 180 — and 179 of those are `_G`-prefixed API names containing a space** (`_G AbsolutePosition`, `_G InputBegan`…). The tokenizer splits on `%w+`, so a multi-word entry can never match a token: the only vocabulary word a player can actually hit is the literal `_G` at index 1. In practice, every feature comes from the residual hash. Fixing or replacing this list is the highest-leverage change in the folder — see [Known issues](#known-issues).
 
 ## Feature extraction
