@@ -328,30 +328,38 @@ Writing your own skill? Start with [`skills/README.md`](skills/README.md) and [`
 
 ```text
 GhostCode/
-├── luau/                          # the product — one core, two hosts
+├── luau/                            # the product — one core, two hosts
 │   ├── src/
-│   │   ├── core/                  # agent loop · session · memory · protocol · prompts · cost
-│   │   ├── tools/                 # tool definitions + capability policy
-│   │   ├── skills/                # deterministic Luau actions
+│   │   ├── core/                    # the agent itself
+│   │   │   ├── (agent · mission · session · memory · prompts · router · cost)
+│   │   │   ├── providers/           # openai · anthropic · gemini · registry
+│   │   │   └── locales/             # pt-br · en · es  (i18n)
+│   │   ├── tools/                   # tool registry · capability policy · schema validator
+│   │   ├── skills/                  # deterministic actions, zero tokens
 │   │   └── hosts/
-│   │       ├── roblox/            # DataModel tools · ScreenGui kit · sandbox · HTTP
-│   │       └── lune/              # fs · git · shell tools for the terminal host
-│   ├── build/                     # darklua → dist/GhostCode.lua (single file)
-│   └── test/                      # Luau tests with a mocked DataModel
+│   │       ├── roblox/              # bootstrap · sandbox · inspect · executor
+│   │       │   ├── adapters/        # synapse · wave · solara · generic fallback
+│   │       │   └── ui/              # theme · kit · layout · chat · settings · approval
+│   │       └── lune/                # fs · git · process · tui (the terminal host)
+│   ├── build/                       # darklua config + build script → dist/GhostCode.lua
+│   └── test/                        # core · tools · mock (a fake DataModel)
 ├── apps/
-│   ├── studio/                    # Roblox Studio plugin (same core)
-│   ├── cli/                       # `ghostcode` terminal wrapper
-│   └── bridge/                    # optional: MCP · web · sync
-├── python/                        # offline: dataset · trainer · eval · rag index
-├── packages/protocol/             # JSON-RPC schema + generated TS types (bridge only)
-├── skills/                        # 32 reference docs for building skills
-├── api/ · parameter/ · assets/    # knowledge module · intent classifier · artwork
-├── src/                           # current runtime (being migrated into luau/)
-├── docs/ · examples/              # guides and runnable samples
-└── .github/workflows/             # CI: selene · stylua · luau-analyze · lune test · bundle
+│   ├── cli/                         # `ghostcode` terminal (Lune) — commands/ · render/
+│   ├── studio/                      # Roblox Studio plugin, same core
+│   └── bridge/                      # optional: MCP · web · sync
+├── packages/protocol/               # schema/ (JSON-RPC) + codegen/ (TS and Luau types)
+├── python/                          # offline, never at runtime
+│   ├── dataset/ · trainer/          # corpus, features, train, export (validates the .bin)
+│   ├── eval/                        # intent and mission benchmarks
+│   └── rag/                         # skills/*.md → BM25 index
+├── skills/                          # 32 reference docs + manifests/ (versioned, hashed)
+├── api/ · parameter/ · assets/      # knowledge module · intent classifier · artwork
+├── src/                             # current runtime (being migrated into luau/)
+├── docs/ · examples/                # guides · missions/ · skills/ · terminal/ · studio/
+└── .github/workflows/               # CI + release (needs the `workflow` token scope)
 ```
 
-> **Scaffold in progress.** `luau/`, `apps/`, `python/`, `packages/`, `docs/`, `examples/` and `.github/workflows/` exist as empty folders today — the running code is still in `src/loadstring/`, and that keeps working while the runtime is migrated module by module.
+> **Scaffold in progress.** The folders above exist with `.gitkeep` and nothing else; the running code is still in `src/loadstring/` and keeps working while the runtime is migrated module by module. `.github/workflows/` is the one exception — the local token lacks the `workflow` scope, so it appears here as the target layout only.
 
 ## FAQ
 
