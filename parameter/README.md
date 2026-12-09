@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../assets/gifs/ghost_ideas_slow.gif" width="120" alt="GhostCode thinking" />
+<img src="../assets/gifs/neon.gif" width="200" alt="GhostCode at work" />
 
 <h1>GhostCode Intent Classifier</h1>
 
