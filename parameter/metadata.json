@@ -1,0 +1,69 @@
+{
+  "architecture": "MLP (Multilayer Perceptron)",
+  "dtype": "float32",
+  "endianness": "little",
+  "initialization": "zeros (deterministic, no random)",
+  "total_parameters": 2886784,
+  "layers": [
+    {
+      "name": "layer_1",
+      "in_features": 512,
+      "out_features": 1024,
+      "weight_shape": [
+        1024,
+        512
+      ],
+      "bias_shape": [
+        1024
+      ],
+      "weight_params": 524288,
+      "bias_params": 1024,
+      "total_params": 525312,
+      "files": {
+        "weights_bin": "layer_1_weights.bin",
+        "biases_bin": "layer_1_biases.bin",
+        "biases_json": "layer_1_biases.json"
+      }
+    },
+    {
+      "name": "layer_2",
+      "in_features": 1024,
+      "out_features": 2048,
+      "weight_shape": [
+        2048,
+        1024
+      ],
+      "bias_shape": [
+        2048
+      ],
+      "weight_params": 2097152,
+      "bias_params": 2048,
+      "total_params": 2099200,
+      "files": {
+        "weights_bin": "layer_2_weights.bin",
+        "biases_bin": "layer_2_biases.bin",
+        "biases_json": "layer_2_biases.json"
+      }
+    },
+    {
+      "name": "layer_3",
+      "in_features": 2048,
+      "out_features": 128,
+      "weight_shape": [
+        128,
+        2048
+      ],
+      "bias_shape": [
+        128
+      ],
+      "weight_params": 262144,
+      "bias_params": 128,
+      "total_params": 262272,
+      "files": {
+        "weights_bin": "layer_3_weights.bin",
+        "biases_bin": "layer_3_biases.bin",
+        "biases_json": "layer_3_biases.json"
+      }
+    }
+  ]
+}
