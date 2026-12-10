@@ -61,7 +61,7 @@ No external bots. No injected DLLs. No model weights baked into the repo.
 
 **Provedores prontos:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI Grok e qualquer endpoint compatível com OpenAI (você informa a base URL).
 
-**Limites de segurança desta build:** hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a análise é limitada ao caminho/escopo pedido, nunca ao jogo inteiro; a API key fica só na sua máquina (`GhostCode/secret` e `GhostCode/keys/`, em texto puro, sem ofuscação), nunca neste repositório.
+**Limites de segurança desta build:** hook de instruções com teto de 8 segundos; saída de API e textos do jogo entram no prompt rotulados como dados não confiáveis; a análise é limitada ao caminho/escopo pedido, nunca ao jogo inteiro; a API key fica só na sua máquina (`GhostCode/secret` e `GhostCode/keys/`, em texto ofuscado), nunca neste repositório.
 
 ⚠️ **Só para estudo e para os seus próprios lugares.** Usar isso em jogo de outra pessoa viola os Termos de Uso do Roblox.
 
