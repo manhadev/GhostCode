@@ -843,6 +843,13 @@ M.PROVIDERS = {
 		description = "English Wikipedia OpenSearch and summary extracts",
 	},
 	{
+		id = "github",
+		name = "GitHub",
+		requiresKey = false,
+		endpoint = "https://api.github.com/search/repositories",
+		description = "GitHub repository search (stars, description, language)",
+	},
+	{
 		id = "tavily",
 		name = "Tavily Search",
 		requiresKey = true,
@@ -991,6 +998,45 @@ local function searchWikipedia(http, query, cancelCheck)
 	return results
 end
 
+local function searchGitHub(http, cfg, query, cancelCheck)
+	local token = trim(cfg.githubToken)
+	local url = "https://api.github.com/search/repositories?q=" .. HttpService:UrlEncode(query)
+		.. "&sort=stars&order=desc&per_page=5"
+	local headers = {
+		Accept = "application/vnd.github+json",
+		["User-Agent"] = "GhostCode/4.2",
+	}
+	if token ~= "" then
+		headers.Authorization = "Bearer " .. token
+	end
+	local status, raw = http.get(url, headers, cancelCheck)
+	if status < 200 or status >= 300 then
+		return nil, http.formatError(status, raw)
+	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+	if not ok or type(data) ~= "table" then
+		return nil, "Invalid GitHub JSON response."
+	end
+	local results = {}
+	for _, item in ipairs(data.items or {}) do
+		local meta = {}
+		if item.language and item.language ~= "" then
+			table.insert(meta, item.language)
+		end
+		table.insert(meta, tostring(item.stargazers_count or 0) .. " stars")
+		results[#results + 1] = {
+			title = item.full_name or item.name or "",
+			snippet = string.format(
+				"%s (%s)",
+				item.description and item.description ~= "" and item.description or "No description",
+				table.concat(meta, ", ")
+			),
+			url = item.html_url or "",
+		}
+	end
+	return results
+end
+
 local function searchTavily(http, cfg, query, cancelCheck)
 	local key = trim(cfg.searchApiKey)
 	if key == "" then
@@ -1112,6 +1158,8 @@ function M.run(http, cfg, query, cancelCheck)
 	local results, err
 	if id == "wikipedia" then
 		results, err = searchWikipedia(http, query, cancelCheck)
+	elseif id == "github" then
+		results, err = searchGitHub(http, cfg, query, cancelCheck)
 	elseif id == "tavily" then
 		results, err = searchTavily(http, cfg, query, cancelCheck)
 	elseif id == "brave" then
