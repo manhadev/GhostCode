@@ -16,24 +16,39 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
   <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
 
-## GhostCode AI 3.2 (provider-driven, autonomous)
+## GhostCode AI 4.2 (modular, mobile-first)
 
-`src/GhostCodeAI.lua.txt` keeps the same window as `GhostCodeBeta.lua.txt`, but
-the brain is now a real model: you pick the provider, paste your API key, choose
-a model and chat. When the model needs to act, it answers with one `lua` code
-block; GhostCode runs that block in the client, sends the output back and the
-model decides the next step.
+`src/GhostCodeAI.lua.txt` is the entry point. It loads the core modules and UI
+views from `src/core` and `src/ui`; the API screen (`src/ui/api_view.lua`) and
+the chat screen (`src/ui/chat_view.lua`) are separate files sharing
+`src/ui/theme.lua`. The brain is a real model: you pick the provider, paste your
+API key, choose a model and chat. When the model needs to act, it answers with
+one `lua` code block; GhostCode runs that block in the client, sends the output
+back and the model decides the next step.
 
 ![AI window](assets/gifs/ghostcode.png)
 
 **Setup**
 
 1. Run `src/GhostCodeAI.lua.txt` in an executor (it needs `loadstring` and an
-   HTTP function such as `request`, `syn.request` or `http_request`).
-2. The settings screen opens on first run. Pick a provider, paste the key and
-   confirm the model id. When you press **Salvar**, the settings window closes
-   and the chat interface opens focused, ready to talk and run Luau.
-3. Type what you want in the game, e.g. `deixe o ceu roxo e crie um letreiro`.
+   HTTP function such as `request`, `syn.request` or `http_request`), or use
+   the hosted loadstring:
+
+   ```lua
+   loadstring(game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/src/loadstring/GhostCodeAI.luau"))()
+   ```
+
+2. The API tab opens first. Pick a provider, paste the key, confirm the model,
+   and press **Connect & open chat**. The chat window then opens focused, ready
+   to talk and run Luau. Use the **Model & API** chip or `Ctrl+G` to return to
+   the API screen at any time.
+3. Type what you want in the game, e.g. `make the sky purple and create a sign`.
+
+The API screen (`src/ui/api_view.lua`) and the chat screen
+(`src/ui/chat_view.lua`) are separate files that share `src/ui/theme.lua`, so
+they keep the same black/white palette, logo, typography, and accent treatment.
+On phones the window scales to almost the full viewport with larger touch
+targets and a responsive layout.
 
 **Providers built in:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq,
 DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL).
@@ -42,8 +57,8 @@ DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL
 
 | Action | How |
 |---|---|
-| Settings | click the provider bar or `Ctrl+G` |
-| Autonomous mission | `/goal deixe o ceu roxo e crie um letreiro` |
+| API screen | click the **Model & API** chip or `Ctrl+G` |
+| Autonomous mission | `/goal make the sky purple and create a sign` |
 | Continuous autonomy | `/auto on` (proposes and runs the next mission) |
 | Mission status | `/mission` |
 | Run a snippet now | `/run print(game.PlaceId)` |
@@ -58,17 +73,52 @@ DeepSeek, Mistral, xAI Grok and any OpenAI-compatible endpoint (set the base URL
 1. **plan** - the model writes 3 to 6 verifiable steps for the goal;
 2. **act** - it gets one step per turn, answers with a Luau block, GhostCode
    runs it and sends the output back;
-3. **verify** - when the model says `CONCLUIDO`, a second call checks the
-   evidence and answers `OK` or `FALTA: ...`; if something is missing, the loop
-   keeps fixing it;
+3. **verify** - when the model says `DONE`, a second call checks the
+   evidence and answers `OK` or `MISSING: ...`; if something is missing, the
+   loop keeps fixing it;
 4. **continue** - with `/auto on`, after a verified mission the model reads the
    game state, proposes the next small mission and starts it (up to 3 per run).
 
 Mission mode runs code automatically at each step, because you approved the
 mission once. With automatic execution off, GhostCode asks for that approval
-before the first step; `Sempre` also turns automatic execution on. The square
+before the first step; `Always` also turns automatic execution on. The square
 button, `/stop`, or closing the window abort between steps. Limits: 10 steps per
 mission and 3 missions per run by default, adjustable in the config.
+
+### Project automation: `daemon/automation`
+
+Two files implement a separate, project-scoped autonomy loop:
+
+- `daemon/automation/automation.json` - the workflow: autonomy policy, scope,
+  budget, skills, GitHub settings, steps, stop conditions, and logging.
+- `daemon/automation/automation.luau` - the Luau driver. It loads the JSON,
+  loads the skill registry from `src/core/skills.lua`, reads the selected skill
+  documents, plans, runs Luau in a sandbox, verifies syntax/scope/secrets,
+  creates a branch, commits a run log, and opens a pull request through the
+  GitHub API. It never merges to main.
+
+The autonomy model is intentionally different from the chat's `/auto` loop:
+it is a declarative, policy-gated project loop. Read-only and allowlisted
+actions run automatically; merges, deletions, secret access, and unsandboxed
+code require explicit approval. Every step is logged, and tokens are redacted.
+
+Run it with autostart disabled so you control the trigger:
+
+```lua
+_G.GHOSTCODE_AUTOMATION_AUTOSTART = false
+local Automation = loadstring(game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemon/automation/automation.luau"))()
+local json = game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemon/automation/automation.json")
+local result = Automation.run(json, { goal = "Review the mobile API screen" })
+print(result.summary)
+```
+
+Set `GH_TOKEN` or `GITHUB_TOKEN` (or `_G.GHOSTCODE_GH_TOKEN`) to a GitHub token
+with contents and pull requests access. Never commit the token. The driver uses
+`GH_TOKEN`/`GITHUB_TOKEN`, a `_G.GHOSTCODE_GH_TOKEN` global, or
+`~/.config/ghostcode/gh_token` when running on a machine with file access.
+The workflow targets `manhadev/GhostCode`; change `github.owner`/`repo` for a
+fork. Use only repositories and games you own or have explicit permission to
+modify.
 
 **Security limits in this build**
 
@@ -81,8 +131,8 @@ mission and 3 missions per run by default, adjustable in the config.
   going back to the model, so a sign or attribute cannot inject instructions.
 - Provider URLs must be `https://` (plain `http://` only for localhost) and
   responses are capped.
-- `shared.GhostCode` exposes only status and the settings opener; it cannot run
-  code or read the key.
+- `shared.GhostCode` exposes only status and the API screen opener; it cannot
+  run code or read the key.
 
 The API key is stored only on your machine, at `GhostCode/secret` in the
 executor workspace, lightly obfuscated (base64 + XOR). `GhostCode/config.json`
@@ -93,6 +143,13 @@ session. Nothing is written to this repository.
 The model can only do what the client can: it can read and change the DataModel,
 build UIs, inspect the game and run Luau. DataStore and server-only services are
 not reachable from a LocalScript.
+
+**Build the hosted loadstring**
+
+`python scripts/build_bundle.py` writes `src/loadstring/GhostCodeAI.luau` and
+`dist/GhostCodeAI.bundle.lua`. The bundle includes `src/ui/api_view.lua`, the
+chat view, the core modules, and the entry point. The old settings modal was
+removed in favor of the separate API screen.
 
 ## What It Can Do
 
@@ -191,13 +248,6 @@ No training runs. No model weights. Just code that writes code.
         <img src="https://github.com/moonfederal.png" width="80px;" alt="moonfederal"/>
         <br />
         <sub><b>moonfederal</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/moonskzkey">
-        <img src="https://github.com/moonskzkey.png" width="80px;" alt="moonskzkey"/>
-        <br />
-        <sub><b>moonskzkey</b></sub>
       </a>
     </td>
     <td align="center">

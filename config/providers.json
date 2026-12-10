@@ -1,0 +1,110 @@
+{
+  "providers": [
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "openai",
+      "base": "https://api.deepseek.com/v1",
+      "requiresKey": true,
+      "models": ["deepseek-chat", "deepseek-reasoner"]
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA NIM",
+      "kind": "openai",
+      "base": "https://integrate.api.nvidia.com/v1",
+      "requiresKey": true,
+      "models": [
+        "meta/llama-3.3-70b-instruct",
+        "deepseek-ai/deepseek-r1",
+        "qwen/qwen2.5-coder-32b-instruct",
+        "nvidia/llama-3.1-nemotron-70b-instruct"
+      ]
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi (Moonshot)",
+      "kind": "openai",
+      "base": "https://api.moonshot.cn/v1",
+      "requiresKey": true,
+      "models": ["kimi-latest", "moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"]
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "kind": "gemini",
+      "base": "https://generativelanguage.googleapis.com/v1beta",
+      "requiresKey": true,
+      "models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "openai",
+      "base": "https://api.openai.com/v1",
+      "requiresKey": true,
+      "models": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o", "o3-mini"]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "kind": "anthropic",
+      "base": "https://api.anthropic.com/v1",
+      "requiresKey": true,
+      "models": ["claude-sonnet-4-5", "claude-haiku-4-5"]
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "openai",
+      "base": "https://openrouter.ai/api/v1",
+      "requiresKey": true,
+      "models": [
+        "deepseek/deepseek-chat",
+        "google/gemini-2.5-flash",
+        "anthropic/claude-sonnet-4.5",
+        "openai/gpt-4o-mini"
+      ]
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "kind": "openai",
+      "base": "https://api.groq.com/openai/v1",
+      "requiresKey": true,
+      "models": ["llama-3.3-70b-versatile", "qwen-qwq-32b", "openai/gpt-oss-120b"]
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "kind": "openai",
+      "base": "https://api.mistral.ai/v1",
+      "requiresKey": true,
+      "models": ["mistral-large-latest", "codestral-latest", "mistral-small-latest"]
+    },
+    {
+      "id": "xai",
+      "name": "xAI Grok",
+      "kind": "openai",
+      "base": "https://api.x.ai/v1",
+      "requiresKey": true,
+      "models": ["grok-4", "grok-3-mini"]
+    },
+    {
+      "id": "local_neural",
+      "name": "Local Neural (LuauNet)",
+      "kind": "local",
+      "base": "",
+      "requiresKey": false,
+      "models": ["luau-net-v1"]
+    },
+    {
+      "id": "custom",
+      "name": "Custom (OpenAI API)",
+      "kind": "openai",
+      "base": "",
+      "requiresKey": false,
+      "models": []
+    }
+  ]
+}

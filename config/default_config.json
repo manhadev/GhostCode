@@ -1,0 +1,17 @@
+{
+  "aiMode": "api",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "apiKey": "",
+  "baseUrl": "",
+  "searchProvider": "duckduckgo",
+  "searchApiKey": "",
+  "searchEndpoint": "",
+  "temperature": 0.3,
+  "maxSteps": 8,
+  "autoRun": true,
+  "autonomy": false,
+  "showThinking": true,
+  "missionSteps": 10,
+  "autoMissions": 3
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ghostcode",
+  "version": "4.2.0",
+  "description": "Modular autonomous AI agent and 3D skill graph suite for Roblox Luau.",
+  "main": "src/GhostCodeAI.lua.txt",
+  "scripts": {
+    "build": "python scripts/build_bundle.py"
+  },
+  "author": "ninjateam / moondevluz",
+  "license": "MIT",
+  "keywords": [
+    "roblox",
+    "luau",
+    "ai-agent",
+    "3d-mindmap",
+    "skills",
+    "neural-network"
+  ]
+}
