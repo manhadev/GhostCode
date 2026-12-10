@@ -1,0 +1,53 @@
+{
+  "searchProviders": [
+    {
+      "id": "duckduckgo",
+      "name": "DuckDuckGo",
+      "requiresKey": false,
+      "endpoint": "https://api.duckduckgo.com/",
+      "description": "Zero-key DuckDuckGo Instant Answer and HTML search fallback"
+    },
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia",
+      "requiresKey": false,
+      "endpoint": "https://en.wikipedia.org/w/api.php",
+      "description": "English Wikipedia OpenSearch and summary extracts"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "requiresKey": false,
+      "endpoint": "https://api.github.com/search/repositories",
+      "description": "GitHub repository search (stars, description, language)"
+    },
+    {
+      "id": "tavily",
+      "name": "Tavily Search",
+      "requiresKey": true,
+      "endpoint": "https://api.tavily.com/search",
+      "description": "AI-optimized web search API"
+    },
+    {
+      "id": "brave",
+      "name": "Brave Search",
+      "requiresKey": true,
+      "endpoint": "https://api.search.brave.com/res/v1/web/search",
+      "description": "Brave web search REST API"
+    },
+    {
+      "id": "serper",
+      "name": "Serper (Google)",
+      "requiresKey": true,
+      "endpoint": "https://google.serper.dev/search",
+      "description": "Google SERP JSON API via Serper"
+    },
+    {
+      "id": "custom_search",
+      "name": "Custom Search API",
+      "requiresKey": false,
+      "endpoint": "",
+      "description": "Custom JSON GET/POST search endpoint"
+    }
+  ]
+}

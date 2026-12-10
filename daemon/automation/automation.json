@@ -1,0 +1,197 @@
+{
+  "name": "GhostCode Project Automation",
+  "version": "1.0.0",
+  "description": "Project-scoped autonomous workflow for GhostCode: load the skill registry, plan a small task, execute Luau in the client, verify the result, and deliver it through the GitHub API.",
+  "enabled": true,
+  "autonomy": {
+    "mode": "project_loop",
+    "level": "autonomous",
+    "summary": "The agent acts as a repo-scoped operator. It reads only the skills and files in scope, runs allowlisted Luau in a sandbox, verifies the result, and opens a GitHub pull request instead of merging to main.",
+    "phases": ["observe", "plan", "act", "verify", "deliver"],
+    "approval": {
+      "model": "policy",
+      "auto_approve": [
+        "read_skill",
+        "search_skills",
+        "list_files",
+        "read_file",
+        "github_read",
+        "run_luau",
+        "verify",
+        "github_branch",
+        "github_commit_to_branch",
+        "github_pull_request",
+        "log",
+        "notify"
+      ],
+      "require_approval": [
+        "github_merge_to_main",
+        "github_delete",
+        "file_delete",
+        "secret_access",
+        "network_exfiltration",
+        "run_luau_unsandboxed"
+      ],
+      "on_deny": "stop"
+    },
+    "boundaries": {
+      "authorized_environments_only": true,
+      "note": "Use this only in places and repositories you own or have explicit permission to modify. Do not target games, accounts, or repositories without authorization.",
+      "scope": {
+        "repos": ["manhadev/GhostCode"],
+        "branches": ["main"],
+        "paths": ["src/*.lua*", "src/ui/**", "src/core/**", "src/loadstring/**", "daemon/automation/**", "README.md"]
+      },
+      "forbidden": ["credential_exfiltration", "unauthorized_remote_control", "data_deletion", "resource_exploitation"]
+    },
+    "budget": {
+      "max_steps": 12,
+      "max_missions": 3,
+      "max_runtime_seconds": 300,
+      "max_output_chars": 12000,
+      "max_llm_calls": 6
+    }
+  },
+  "triggers": {
+    "manual": ["/automate <goal>", "daemon run"],
+    "on_boot": false,
+    "schedule": []
+  },
+  "skills": {
+    "registry": "src/core/skills.lua",
+    "directory": "skills",
+    "mode": "load_registry_then_read_selected",
+    "preferred": ["ai_brain", "script_writer", "executor", "ui_builder", "roblox_advanced_gui", "roblox-screengui", "logger", "roblox_code_review"]
+  },
+  "github": {
+    "owner": "manhadev",
+    "repo": "GhostCode",
+    "branch": "main",
+    "working_branch_prefix": "automation/",
+    "token_env": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "token_file": "~/.config/ghostcode/gh_token",
+    "api_base_url": "https://api.github.com",
+    "commit_mode": "branch_and_pull_request",
+    "allow_paths": ["src/*.lua*", "src/ui/**", "src/core/**", "src/loadstring/**", "daemon/automation/**", "README.md"],
+    "pr": {
+      "title_prefix": "automation:",
+      "labels": ["automation"]
+    }
+  },
+  "llm": {
+    "enabled": true,
+    "provider": "openai",
+    "base_url": "",
+    "model": "gpt-4o-mini",
+    "api_key_env": "GHOSTCODE_LLM_API_KEY",
+    "max_tokens": 1800
+  },
+  "steps": [
+    {
+      "id": "observe_skills",
+      "phase": "observe",
+      "action": "read_skill",
+      "skills": ["ai_brain", "script_writer", "executor"],
+      "purpose": "Load the autonomy and execution rules before planning.",
+      "approval": "auto"
+    },
+    {
+      "id": "map_scope",
+      "phase": "observe",
+      "action": "list_files",
+      "path": "src/ui",
+      "purpose": "Map the UI files that a UI change would touch.",
+      "approval": "auto"
+    },
+    {
+      "id": "plan",
+      "phase": "plan",
+      "action": "llm_plan",
+      "prompt": "Turn the goal into 3-6 steps using only allowed tools and skills. Return one step per line: id | action | args.",
+      "fallback_plan": [
+        "inspect | read_file | src/ui/api_view.lua",
+        "edit | run_luau | update the API screen",
+        "verify | verify | syntax, scope, secrets",
+        "deliver | github_pull_request | automation branch"
+      ],
+      "approval": "auto"
+    },
+    {
+      "id": "act",
+      "phase": "act",
+      "action": "run_luau",
+      "code": "print('[automation] sandbox ready')\nreturn { ok = true, mobileBreakpoint = 820 }",
+      "paths": ["src/ui/api_view.lua", "src/ui/window.lua", "src/GhostCodeAI.lua.txt"],
+      "purpose": "Execute a small Luau step in the client sandbox.",
+      "approval": "policy"
+    },
+    {
+      "id": "verify",
+      "phase": "verify",
+      "action": "verify",
+      "checks": ["syntax", "scope", "secrets", "output"],
+      "approval": "auto"
+    },
+    {
+      "id": "branch",
+      "phase": "deliver",
+      "action": "github_branch",
+      "branch": "automation/run-{run_id}",
+      "approval": "auto"
+    },
+    {
+      "id": "commit",
+      "phase": "deliver",
+      "action": "github_commit_to_branch",
+      "path": "daemon/automation/run_log.json",
+      "content_ref": "run_log",
+      "commit_message": "chore(automation): record project loop run",
+      "approval": "auto"
+    },
+    {
+      "id": "pull_request",
+      "phase": "deliver",
+      "action": "github_pull_request",
+      "title": "automation: project loop run {run_id}",
+      "body_ref": "run_summary",
+      "approval": "auto"
+    },
+    {
+      "id": "report",
+      "phase": "deliver",
+      "action": "notify",
+      "message": "Automation run {run_id} finished. Review the pull request before merging.",
+      "approval": "auto"
+    }
+  ],
+  "stop_conditions": [
+    "step_limit_reached",
+    "runtime_limit_exceeded",
+    "budget_exceeded",
+    "approval_denied",
+    "verification_failed",
+    "github_rate_limited",
+    "user_cancel",
+    "security_policy_violation"
+  ],
+  "on_failure": {
+    "stop": true,
+    "retry": 0,
+    "report": "log_and_pull_request_if_branch_exists"
+  },
+  "logging": {
+    "level": "info",
+    "file": "daemon/automation/run_log.json",
+    "append": true,
+    "redact": ["apiKey", "token", "authorization", "secret", "password"]
+  },
+  "security": {
+    "sandbox": {
+      "instruction_hook": true,
+      "max_instructions": 500000,
+      "max_wall_seconds": 20,
+      "blocked_globals": ["loadstring", "getgenv", "getrenv", "getrawmetatable", "setrawmetatable", "hookfunction", "newcclosure"]
+    },
+    "redact_secrets": true
+  }
+}
