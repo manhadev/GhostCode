@@ -133,6 +133,16 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertFalse(payload["ok"])
 
+    def test_index_page_has_art_and_chat(self) -> None:
+        with urllib.request.urlopen(self.base + "/", timeout=5) as response:
+            status = response.status
+            page = response.read().decode("utf-8")
+        self.assertEqual(status, 200)
+        self.assertIn("GhostCode Local AI Gateway", page)
+        self.assertIn('<pre id="art">', page)
+        self.assertIn("Chat", page)
+        self.assertIn("____", page)
+
     def test_token_auth(self) -> None:
         server = GhostServer(self.assistant, port=0, token="secret").start()
         base = f"http://127.0.0.1:{server.port_number}"

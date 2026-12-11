@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Command line interface for the GhostCode local assistant."""
+"""Command line interface for the GhostCode local AI gateway."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from .art import print_banner
 from .assistant import LocalAssistant
 from .client import OllamaClient, OllamaError
 from .intent import IntentRouter
@@ -54,11 +55,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print one-shot output as JSON")
     parser.add_argument("--verbose", action="store_true", help="print intent/RAG diagnostics to stderr")
     parser.add_argument("--chat", action="store_true", help="interactive chat (default when no message)")
+    parser.add_argument("--banner", action="store_true", help="show the ASCII banner (serve/chat show it by default)")
+    parser.add_argument("--no-banner", action="store_true", help="hide the ASCII banner")
     parser.add_argument("--build-index", action="store_true", help="build/save the RAG index and exit")
     parser.add_argument("--intent", default=None, help="classify a message and exit")
     parser.add_argument("--rag", default=None, help="print top RAG chunks and exit")
     parser.add_argument("--models", action="store_true", help="list Ollama models and exit")
-    parser.add_argument("--serve", action="store_true", help="run the HTTP server for Luau")
+    parser.add_argument(
+        "--serve",
+        "--gateway",
+        dest="serve",
+        action="store_true",
+        help="run the HTTP gateway for Luau",
+    )
     parser.add_argument("--host", default=DEFAULT_HOST, help="server bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"server port (default: {DEFAULT_PORT})")
     parser.add_argument("--token", default="", help="require this token on the HTTP server")
@@ -119,7 +128,7 @@ def _print_rag(results, as_json: bool) -> int:
 
 def _interactive(assistant: LocalAssistant, args: argparse.Namespace) -> int:
     client = OllamaClient(args.ollama_url, args.timeout)
-    print("GhostCode local AI — /exit, /reset, /models, /help")
+    print("GhostCode Local AI Gateway — /exit, /reset, /models, /help")
     history: list[dict[str, str]] = []
 
     while True:
@@ -166,6 +175,7 @@ def _interactive(assistant: LocalAssistant, args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = Path(args.root).resolve() if args.root else REPO_ROOT
+    show_banner = not args.no_banner and (args.serve or args.chat or args.banner)
 
     if args.build_index:
         try:
@@ -232,7 +242,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         except OSError as exc:
             print(f"error: cannot bind {args.host}:{args.port}: {exc}", file=sys.stderr)
             return 1
-        print("GhostCode local AI")
+        if show_banner:
+            print_banner()
+        print("GhostCode Local AI Gateway")
         print(f"  URL:      http://{args.host}:{server.port_number}/")
         print(f"  model:    {args.model}")
         print(f"  Ollama:   {args.ollama_url}")
@@ -252,7 +264,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     message = "" if args.chat else " ".join(args.message).strip()
     assistant = _make_assistant(args, root)
 
+    if args.banner and not args.no_banner and message:
+        print_banner(sys.stderr)
+
     if not message:
+        if show_banner:
+            print_banner()
         return _interactive(assistant, args)
 
     try:

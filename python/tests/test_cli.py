@@ -10,7 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ghostcode_ai.cli import main
+from ghostcode_ai.cli import build_parser, main
 from tests.helpers import FakeOllama, make_project, write_synthetic_parameter
 
 
@@ -85,6 +85,26 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("gerar_codigo", out)
         self.assertIn("model", out)
+
+    def test_banner_on_stderr_with_json(self) -> None:
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--no-intent",
+            "--json",
+            "--banner",
+            "faz um script",
+        )
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
+        self.assertEqual(payload["reply"], "Fake reply")
+        self.assertIn("____", err)
+        self.assertIn("⢀", err)
+
+    def test_gateway_alias_in_help(self) -> None:
+        help_text = build_parser().format_help()
+        self.assertIn("--gateway", help_text)
+        self.assertIn("--banner", help_text)
 
 
 if __name__ == "__main__":

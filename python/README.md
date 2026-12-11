@@ -1,120 +1,127 @@
 # GhostCode Local AI (Python)
 
-Brain local para o GhostCode: geração com **Ollama**, roteamento por intenção e
-recuperação de contexto (RAG) sobre a pasta `skills/` — tudo na sua máquina, sem
-chamada de nuvem e sem dependências para instalar (apenas a biblioteca padrão do
-Python 3.10+).
+A local, offline AI gateway for GhostCode. It shows the GhostCode ASCII banner and
+ghost, uses a local Ollama model to answer, optionally routes the intent with a
+small bundled MLP (or a keyword fallback), retrieves project notes from `skills/`
+with BM25, and exposes an HTTP gateway that Luau (Roblox or Lune) can call. No
+cloud service is involved, and the Python package has no third-party runtime
+dependencies (standard library only, Python 3.10+).
 
 ```
-user message -> intent router (MLP local, se os pesos forem usaveis; senao, keywords)
-              -> BM25 sobre skills/*.md + README.md
-              -> Ollama (/api/chat) -> reply
+user message -> intent router (local MLP when valid, otherwise keywords)
+              -> BM25 over skills/*.md + README.md
+              -> Ollama /api/chat -> reply
 ```
 
-O servidor HTTP opcional expõe os mesmos passos como OpenAI-compatible, para o
-Luau (Roblox ou Lune) chamar de outro lugar.
+The optional HTTP server exposes the same flow as an OpenAI-compatible gateway so
+Luau can call it from another process or device.
 
 ---
 
-## Requisitos
+## Requirements
 
-- Python 3.10+ (testado em 3.14). Não precisa `pip install`.
-- [Ollama](https://ollama.com/download) com um modelo instalado, por exemplo:
+- Python 3.10+ (tested on 3.14). No `pip install` is required.
+- [Ollama](https://ollama.com/download) with a model installed, for example:
 
 ```bash
 ollama pull llama3.2:1b
-# ou, orientado a codigo:
+# or a code-oriented model:
 ollama pull qwen2.5-coder:1.5b
 ```
 
-O Ollama precisa estar rodando (`ollama serve`; o instalador costuma iniciar
-sozinho). A primeira requisição pode demorar alguns segundos enquanto o modelo
-carrega na memoria.
+Ollama must be running (`ollama serve`; the installer usually starts it
+automatically). The first request can take a few seconds while the model loads
+into memory.
 
 ---
 
-## Rapido
+## Quick start
 
-Da raiz do repositorio:
+From the repository root:
 
 ```bash
-# lista os modelos disponivos no Ollama
+# list the models available in Ollama
 python python/run_ai.py --models
 
-# uma resposta unica (imprime so a reply)
-python python/run_ai.py "faz um script que cria um sign com o texto Hello"
+# a single answer (prints only the reply)
+python python/run_ai.py "make a sign with the text Hello"
 
-# chat interativo (/exit, /reset, /models, /help)
+# interactive chat (/exit, /reset, /models, /help)
 python python/run_ai.py --chat
 ```
 
-Da pasta `python/` (o `run_ai.py` adiciona a pasta do pacote ao `sys.path`):
+From the `python/` folder (the launcher adds the package folder to `sys.path`):
 
 ```bash
 cd python
-python run_ai.py "faz um script que cria um sign"
-python run_ai.py --serve --port 8765
+python run_ai.py "make a sign"
+python run_ai.py --gateway --port 8765
 python -m ghostcode_ai --models
 ```
 
-Sair de um `--serve` com `Ctrl+C`.
+Stop a running gateway with `Ctrl+C`.
 
-Exemplo com resposta em JSON (util para integracao):
+By default the ASCII banner and ghost are shown when you start the gateway
+(`--gateway`/`--serve`) or open interactive chat (`--chat`, or no message).
+One-shot commands stay quiet on stdout so they can be piped; add `--banner` to
+show the art on stderr there. Use `--no-banner` to hide it everywhere.
+
+JSON output for integrations:
 
 ```bash
-python python/run_ai.py --json "o que e um RemoteEvent?"
+python python/run_ai.py --json "what is a RemoteEvent?"
 ```
 
 ---
 
-## Usando do Python
+## Using it from Python
 
-O pacote fica em `python/ghostcode_ai`. Se voce estiver na raiz do repositorio,
-adicione `python` ao `sys.path`; se estiver dentro de `python/`, o import funciona
-direto.
+The package lives in `python/ghostcode_ai`. If you run from the repository root,
+add `python` to `sys.path`; if you run from inside `python/`, the import works
+directly.
 
 ```python
 import sys
-sys.path.insert(0, "python")  # remova se estiver executando de dentro de python/
+sys.path.insert(0, "python")  # remove this if running from inside python/
 
 from ghostcode_ai import LocalAssistant
 
 assistant = LocalAssistant(model="llama3.2:1b")
-reply = assistant.ask("faz um script que cria um sign")
+reply = assistant.ask("make a script that creates a sign")
 print(reply)
 ```
 
-`ask()` devolve texto puro. Para saber a intencao e as fontes usadas, use
+`ask()` returns plain text. To see the intent and the sources used, call
 `ask_ex()`:
 
 ```python
-answer = assistant.ask_ex("me da um exemplo de UIGridLayout")
+answer = assistant.ask_ex("give me an example of UIGridLayout")
 print(answer.reply)
 print(answer.intent, answer.intent_confidence, answer.intent_source)
 print(answer.rag_used, answer.sources)
 ```
 
-Com historico de conversa (o assistente mantem apenas os ultimos N mensagens):
+With conversation history (the assistant keeps only the last N messages):
 
 ```python
 history = []
-first = assistant.ask_ex("faz um sign", history)
-history.append({"role": "user", "content": "faz um sign"})
+first = assistant.ask_ex("make a sign", history)
+history.append({"role": "user", "content": "make a sign"})
 history.append({"role": "assistant", "content": first.reply})
 
-second = assistant.ask_ex("agora faz com texto outra cor", history)
+second = assistant.ask_ex("now do it with a different color", history)
 print(second.reply)
 ```
 
-Opcoes interessantes:
+Useful options:
 
 ```python
 LocalAssistant(
     model="qwen2.5-coder:1.5b",
     ollama_url="http://127.0.0.1:11434",
-    k=4,                # chunks de RAG por consulta
-    use_rag=False,      # desliga as notas do projeto
-    use_intent=False,   # desliga o roteamento (vira conversa direta)
+    k=4,                # RAG chunks per request
+    use_rag=False,      # disable project notes
+    use_intent=False,   # disable routing (direct conversation)
     history_limit=20,
     temperature=0.3,
     max_tokens=512,
@@ -122,90 +129,90 @@ LocalAssistant(
 )
 ```
 
-Se o Ollama nao estiver acessivel, `ask()` levanta `OllamaError` com a causa
-(`ghostcode_ai.OllamaError`). Nao ha resposta inventada.
+If Ollama is not reachable, `ask()` raises `OllamaError` (exported as
+`ghostcode_ai.OllamaError`) with the cause. Nothing is invented.
 
-### RAG e o indice
+### RAG and the index
 
-O index BM25 e construito a partir de `skills/*.md` e do `README.md` na raiz. A
-primeira consulta (ou `--rag`) cria `python/rag/index/index.json`; depois ele e
-reutilizado. Se voce editar as skills, rode:
+The BM25 index is built from `skills/*.md` and the root `README.md`. The first
+query (or `--rag`) creates `python/rag/index/index.json`; after that it is
+reused. If you edit the skills, rebuild:
 
 ```bash
 python python/run_ai.py --build-index
 ```
 
-O index guarda a assinatura (tamanho/mtime) dos fontes e reconstruye sozinho
-quando algo muda. Para inspecionar sem chamar o Ollama:
+The index stores a signature (size/mtime) of the sources and rebuilds itself when
+something changes. To inspect it without calling Ollama:
 
 ```bash
 python python/run_ai.py --rag "UIGridLayout cell spacing" --k 3
 python python/run_ai.py --rag "DataStore" --json
 ```
 
-Hoje o corpus tem ~540 KB e ~670 chunks em ~33 fontes; a construcao leva
-menos de um segundo e a busca e instantanea.
+The corpus is a few hundred KB across ~33 source files and ~670 chunks; building
+takes under a second and search is instant.
 
-### Classificador de intencoes (MLP local)
+### Local intent classifier (MLP)
 
-Existe um MLP pequeno em `parameter/` (331 mil ou ~2,9 milhoes de parametros, dependendo
-da geracao). O carregador e **estrito**: ele le o `metadata.json`, confere cada
-tensor em float32 little-endian contra as shapes declaradas e so roda se tudo
-bater. Se nao bater, ele fica `Ready = false`, lista os problemas e o assistente
-usa um roteador de keywords (as 8 classes: `gerar_codigo`,
-`explicar_codigo`, `corrigir_erro`, `otimizar`, `conceitos`, `exemplo`,
-`conversa`, `ensinar`).
+There is a small MLP in `parameter/` (on the order of 2.9 million parameters per
+`metadata.json`). The loader is **strict**: it reads `metadata.json`, checks every
+tensor as little-endian float32 against the declared shapes, and only runs if
+everything matches. If it does not match, the model is marked not ready, the
+problems are listed, and the assistant falls back to a keyword router with the
+eight classes: `gerar_codigo`, `explicar_codigo`, `corrigir_erro`, `otimizar`,
+`conceitos`, `exemplo`, `conversa`, `ensinar`.
 
-O snapshot atual da pasta `parameter/` esta misturado (metadata diz
-512->1024->2048->128, mas os bins de peso/bias nao batem nas shapes e o input
-do metadata e 512 enquanto o extrator produz 256). Por isso hoje o helper
-reporta `source=fallback`. Isso e proposital: prefiro nao carregar pesos
-incompativeis e devolver lixo. Consulte com:
+The current `parameter/` snapshot is mixed: the metadata describes
+512 -> 1024 -> 2048 -> 128, but the weight/bias bins do not match those shapes,
+and the metadata input size is 512 while the feature extractor produces 256.
+That is why the helper reports `source=fallback` today. This is intentional: it
+refuses to load incompatible weights and return garbage. Check it with:
 
 ```bash
-python python/run_ai.py --intent "faz um script"
-python python/run_ai.py --intent "deu erro de nil index"
+python python/run_ai.py --intent "make a script"
+python python/run_ai.py --intent "got a nil index error"
 ```
 
-A saida mostra `source=model` quando o MLP realmente roda. Para usar o MLP, exporte
-os pesos do checkpoint original no formato do `parameter/README.md`
-(float32 LE, row-major `[out][in]`, biases como JSON ou float32) e garanta que a
-primeira camada aceite as 256 features do extrator. O detalhe do snapshot esta em
-`parameter/README.md`.
+The output shows `source=model` when the MLP actually runs. To use the MLP,
+export the weights from the original checkpoint in the format described in
+`parameter/README.md` (float32 LE, row-major `[out][in]`, biases as JSON or
+float32) and make the first layer accept the extractor's 256 features. The
+snapshot details are in `parameter/README.md`.
 
 ---
 
-## Usando com Luau
+## Using it from Luau
 
-O Luau nao executa Python. A ponte e HTTP: o servidor Python roda na maquina e o
-Luau chama a API compativel com OpenAI usando o cliente ja existente em
+Luau cannot run Python. The bridge is HTTP: the Python server runs on the machine
+and Luau calls the OpenAI-compatible API using the existing client in
 `luau/src/gateway_client.lua`.
 
-### 1. Subir o servidor
+### 1. Start the gateway
 
-Da raiz do repositorio:
-
-```bash
-python python/run_ai.py --serve --host 127.0.0.1 --port 8765
-```
-
-Com token (recomendado se for por LAN):
+From the repository root:
 
 ```bash
-python python/run_ai.py --serve --port 8765 --token MEU_TOKEN
+python python/run_ai.py --gateway --host 127.0.0.1 --port 8765
 ```
 
-A porta padrao do servidor e 8765. A raiz (`/`) mostra uma pagina de status; os
-endpoints estao na secao API abaixo.
+With a token (recommended if exposed on a LAN):
+
+```bash
+python python/run_ai.py --gateway --port 8765 --token MY_TOKEN
+```
+
+The default port is 8765. The root page (`/`) shows the ASCII art and a small chat
+box; the endpoints are listed below.
 
 ### 2. Lune / Termux
 
-Exemplo pronto: `luau/examples/python_ai_chat.luau`.
+A ready example is `luau/examples/python_ai_chat.luau`.
 
 ```lua
 --!nocheck
--- Start the Python server first:
---   python python/run_ai.py --serve --port 8765
+-- Start the Python gateway first:
+--   python python/run_ai.py --gateway --port 8765
 local Gateway = require("../src/gateway_client")
 local luneBackend = require("../src/hosts/lune/gateway_http")
 
@@ -224,7 +231,7 @@ if not health then
 end
 print("models: " .. table.concat(health.ollama.models, ", "))
 
-local reply, chatError = Gateway.generate("Escreva uma funcao Luau que cria um sign.")
+local reply, chatError = Gateway.generate("Write a Luau function that creates a sign.")
 if reply then
     print("GhostCode: " .. reply)
 else
@@ -232,19 +239,20 @@ else
 end
 ```
 
-Rode da raiz do repositorio:
+Run it from the repository root:
 
 ```bash
 lune run luau/examples/python_ai_chat.luau
 ```
 
-O cliente usa `/api/health`, `/api/models` e `/v1/chat/completions`; o servidor
-implementa os tres. Com `--token`, envie `Authorization: Bearer SEU_TOKEN` (o
-cliente aceita `token = "..."` em `configure`).
+The client uses `/api/health`, `/api/models` and `/v1/chat/completions`; the
+server implements all three. With `--token`, send
+`Authorization: Bearer TOKEN` (the client accepts `token = "..."` in
+`configure`).
 
 ### 3. Roblox / executor
 
-O mesmo cliente funciona dentro de um executor com `HttpService` (ou o global
+The same client works in an executor with `HttpService` (or the global
 `request`/`http_request`):
 
 ```lua
@@ -253,56 +261,56 @@ local Gateway = require(path.to.gateway_client)
 Gateway.configure({
     baseUrl = "http://127.0.0.1:8765",
     model = "llama3.2:1b",
-    -- token = "MEU_TOKEN", -- so se o servidor foi iniciado com --token
+    -- token = "MY_TOKEN", -- only if the server was started with --token
 })
 
 local reply, err = Gateway.generate("make the sky purple and create a sign")
 print(reply or err)
 ```
 
-Para chat com historico:
+For chat with history:
 
 ```lua
 local reply, err = Gateway.chat({
-    { role = "system", content = "Voce e o GhostCode." },
-    { role = "user", content = "faz um sign" },
+    { role = "system", content = "You are GhostCode." },
+    { role = "user", content = "make a sign" },
 }, { model = "llama3.2:1b" })
 ```
 
-Limite importante: o `HttpService` do Roblox so libera `http://` para
-localhost/`127.0.0.1`/`::1`. Mantenha o servidor na maquina do cliente, ou use um
-reverse proxy HTTPS para acesso na LAN (e um token). O cliente tambem rejeita
-`http://` nao-local por design.
+Important limitation: Roblox `HttpService` only allows `http://` for
+localhost/`127.0.0.1`/`::1`. Keep the server on the client's machine, or use an
+HTTPS reverse proxy for LAN access (and a token). The client also rejects
+non-local `http://` by design.
 
 ---
 
-## API do servidor
+## Server API
 
-Padrao: `http://127.0.0.1:8765`. Com `--token`, todas as rotas exigem
-`Authorization: Bearer TOKEN` ou `X-GhostCode-Token: TOKEN`.
+Default: `http://127.0.0.1:8765`. With `--token`, every route requires
+`Authorization: Bearer TOKEN` or `X-GhostCode-Token: TOKEN`.
 
-| Metodo / rota | Uso |
+| Method / route | Use |
 |---|---|
-| `GET /api/health` | Status: modelo, Ollama, intencao, chunks de RAG |
-| `GET /api/models`, `GET /v1/models` | Lista de modelos (formato nativo e OpenAI) |
-| `POST /api/chat` | `{"message": "..."}` ou `{"messages": [...]}` -> `{"reply": ...}` |
-| `POST /v1/chat/completions` | OpenAI-compatible, streaming nao suportado (resposta unica) |
-| `POST /api/intent` | `{"text": "..."}` -> intencao, confianca e fonte |
-| `GET /api/rag?q=...&k=3` | Recupera chunks sem chamar o modelo |
-| `GET /` | Pagina de status |
+| `GET /api/health` | Status: model, Ollama, intent, RAG chunks |
+| `GET /api/models`, `GET /v1/models` | Model list (native and OpenAI shapes) |
+| `POST /api/chat` | `{"message": "..."}` or `{"messages": [...]}` -> `{"reply": ...}` |
+| `POST /v1/chat/completions` | OpenAI-compatible, no streaming (single response) |
+| `POST /api/intent` | `{"text": "..."}` -> intent, confidence and source |
+| `GET /api/rag?q=...&k=3` | Retrieve chunks without calling the model |
+| `GET /` | Gateway page with the ASCII art and chat box |
 
-Exemplo OpenAI-compatible:
+OpenAI-compatible example:
 
 ```bash
 curl http://127.0.0.1:8765/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "llama3.2:1b",
-    "messages": [{"role": "user", "content": "faz um script que cria um sign"}]
+    "messages": [{"role": "user", "content": "make a script that creates a sign"}]
   }'
 ```
 
-Resposta (resumida):
+Response (abridged):
 
 ```json
 {
@@ -313,98 +321,101 @@ Resposta (resumida):
 }
 ```
 
-Exemplo nativo:
+Native example:
 
 ```bash
 curl -X POST http://127.0.0.1:8765/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"messages": [{"role": "user", "content": "faz um sign"}]}'
+  -d '{"messages": [{"role": "user", "content": "make a sign"}]}'
 ```
 
-O endpoint `/v1/chat/completions` aceita `temperature` e `max_tokens`; nao faz
-streaming (o cliente Luau usado aqui tambem pede `stream: false`).
+`/v1/chat/completions` accepts `temperature` and `max_tokens`; it does not
+stream (the Luau client used here also requests `stream: false`).
 
 ---
 
-## Testes
+## Tests
 
-Do interior de `python/`:
+From inside `python/`:
 
 ```bash
 python -m unittest discover -v
 ```
 
-Os testes usam um Ollama falso em thread local, nao precisam de Ollama, modelo ou
-internet. Cobrem cliente HTTP, contrato de features, carregamento estrito do MLP,
-fallback, RAG (incluindo reconstrucao do indice), assistente, endpoints HTTP e CLI.
+The tests use a local fake Ollama server and need no Ollama, model or internet.
+They cover the HTTP client, feature contract, strict MLP loading, fallback, RAG
+(including index rebuilding), the assistant, HTTP endpoints, the gateway web page
+and the CLI (including the banner and `--gateway` alias). The suite currently has
+40 tests.
 
 ---
 
-## Estrutura
+## Layout
 
 ```
 python/
-  run_ai.py                     launcher (raiz -> pacote)
+  run_ai.py                     launcher (repo root -> package)
   ghostcode_ai/
     __init__.py
+    art.py                      ASCII banner/ghost shown by CLI and web page
     client.py                   OllamaClient (urllib)
-    intent.py                   features, loader estrito do MLP, fallback por keywords
-    rag.py                      chunks Markdown, BM25, indice JSON
-    assistant.py                orquestracao + prompt com contexto
-    server.py                   HTTP para Luau (stdlib http.server)
-    cli.py                      linha de comando
-    paths.py                    caminhos padrao
-  tests/                        testes stdlib (unittest)
-  rag/index/index.json          indice gerado (regeneravel)
+    intent.py                   features, strict MLP loader, keyword fallback
+    rag.py                      Markdown chunks, BM25, JSON index
+    assistant.py                orchestration + prompt with context
+    server.py                   HTTP gateway for Luau (stdlib http.server)
+    cli.py                      command line
+    paths.py                    default paths
+  tests/                        stdlib tests (unittest)
+  rag/index/index.json          generated index (regenerable)
 ```
 
-O corpus vive em `skills/` (raiz) e o MLP em `parameter/` (raiz), como ja existia
-no repositorio.
+The corpus lives in `skills/` (repo root) and the MLP in `parameter/` (repo
+root), as it did before.
 
 ---
 
 ## Troubleshooting
 
 **`Cannot reach Ollama` / `Ollama unreachable`**
-Confirme `ollama serve` e a URL (`--ollama-url`). Teste com
+Check that `ollama serve` is running and the URL (`--ollama-url`). Test with
 `python python/run_ai.py --models`.
 
 **Model not found**
-`ollama pull llama3.2:1b` (ou o modelo que passou em `--model`).
+`ollama pull llama3.2:1b` (or the model passed with `--model`).
 
 **Port in use**
-`--port 8766` (servidor) ou `--port 8001` (se voce tambem usou o gateway antigo).
+Use `--port 8766` (gateway) or `--port 8001` if you also use the old gateway.
 
-**Indice antigo**
-Rode `python python/run_ai.py --build-index` apos editar `skills/` ou o `README.md`.
+**Stale index**
+Run `python python/run_ai.py --build-index` after editing `skills/` or `README.md`.
 
-**`source=fallback` no `--intent`**
-Esperado com o snapshot atual de `parameter/` (shapes inconsistentes). Veja a secao
-"Classificador de intencoes"; o roteamento por keywords continua funcionando.
+**`source=fallback` in `--intent`**
+Expected with the current `parameter/` snapshot (inconsistent shapes). See the
+"Local intent classifier" section; keyword routing still works.
 
 **Windows**
-Se `python` nao existir, use `py -3`. O script escreve UTF-8; consoles muito antigos
-podem precisar `chcp 65001`. Nada precisa ser instalado via pip.
+If `python` does not exist, use `py -3`. The script writes UTF-8; very old
+consoles may need `chcp 65001`. Nothing needs to be installed with pip.
 
 **Firewall / LAN**
-O padrao e `127.0.0.1`. Para `--host 0.0.0.0`, defina `--token`, libere a porta
-apenas na rede confiavel e nao exponha na internet. O Roblox so permite HTTP local
-sem reverse proxy HTTPS.
+The default is `127.0.0.1`. For `--host 0.0.0.0`, set `--token`, open the port
+only on a trusted network and do not expose it to the internet. Roblox only
+allows plain HTTP locally without an HTTPS reverse proxy.
 
 ---
 
-## Relacao com o gateway antigo
+## Relation to the old gateway
 
-`ghostcode_local.py` continua presente: ele tem a pagina web, config e proxy
-`Ollama` (e o provedor `ollama_local` usados pelo GhostCode). O `python/` e a
-"brain" local — geracao, intencao e RAG — e expoe um endpoint
-OpenAI-compatible para o Luau. Os dois podem apontar para o mesmo Ollama; escolha
-um ou use o gateway antigo quando quiser a interface web.
+`ghostcode_local.py` remains in the repository: it has the web page, config and
+Ollama proxy (and the `ollama_local` provider used by GhostCode). The `python/`
+folder is the local "brain" — generation, intent and RAG — and exposes an
+OpenAI-compatible endpoint for Luau. Both can point at the same Ollama; choose
+one, or use the old gateway when you want its web interface.
 
-Seguranca: o servidor nao envia prompt para nuvem; ele fala com Ollama em
-`127.0.0.1`. O conteudo recuperado de `skills/` entra no prompt como nota de
-projeto. Nao cole segredos no texto que voce manda ao agente.
+Security: the server does not send prompts to a cloud; it talks to Ollama on
+`127.0.0.1`. Content recovered from `skills/` enters the prompt as project notes.
+Do not paste secrets into text you send to the agent.
 
-## Licenca
+## License
 
-MIT, igual ao repositorio. Veja `../LICENSE`.
+MIT, same as the repository. See `../LICENSE`.

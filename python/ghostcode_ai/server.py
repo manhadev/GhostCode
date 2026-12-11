@@ -7,6 +7,7 @@ on a trusted network and set a token.
 
 from __future__ import annotations
 
+import html
 import json
 import sys
 import threading
@@ -15,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from .art import BANNER, GHOST
 from .assistant import LocalAssistant
 from .client import OllamaError
 
@@ -25,19 +27,31 @@ INDEX_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GhostCode Local AI</title>
+<title>GhostCode Local AI Gateway</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 18px; background: #0b0f14; color: #f4f7fa; }
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 18px; background: #0b0f14; color: #f4f7fa; }
   h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 24px; }
   code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
   pre { background: #111820; border: 1px solid #243040; padding: 12px; overflow: auto; }
+  textarea, input { width: 100%; box-sizing: border-box; background: #111820; color: #f4f7fa; border: 1px solid #243040; padding: 8px; font: inherit; }
+  button { background: #2563eb; color: white; border: 0; padding: 8px 14px; margin-top: 8px; cursor: pointer; }
   li { margin: 6px 0; }
   a { color: #7aa7ff; }
 </style>
 </head>
 <body>
-  <h1>GhostCode Local AI</h1>
-  <p>OpenAI-compatible and native endpoints are running. Keep this on localhost unless you set a token.</p>
+  <h1>GhostCode Local AI Gateway</h1>
+  <pre id="art">__ART__</pre>
+  <p>Offline AI gateway: answers come from a local Ollama model. Keep this on localhost unless you set a token.</p>
+
+  <h2>Chat</h2>
+  <textarea id="prompt" rows="3" placeholder="Ask GhostCode..."></textarea>
+  <p>Token (optional, only if the gateway was started with <code>--token</code>): <input id="token" size="30" placeholder="token"></p>
+  <button id="send">Send</button>
+  <pre id="reply"></pre>
+
+  <h2>Endpoints</h2>
   <ul>
     <li><code>POST /v1/chat/completions</code> — OpenAI-compatible chat</li>
     <li><code>POST /api/chat</code> — native <code>{"messages": [...]}</code> or <code>{"message": "..."}</code></li>
@@ -45,10 +59,37 @@ INDEX_HTML = """<!doctype html>
     <li><code>POST /api/intent</code> — classify a message</li>
     <li><code>GET /api/rag?q=...&amp;k=3</code> — retrieve project notes</li>
   </ul>
-  <p>Start the server with <code>python run_ai.py --serve</code> from the <code>python/</code> folder.</p>
+  <p>Start the server with <code>python run_ai.py --gateway</code> from the <code>python/</code> folder.</p>
+  <script>
+    document.getElementById('send').addEventListener('click', async () => {
+      const prompt = document.getElementById('prompt').value.trim();
+      const reply = document.getElementById('reply');
+      if (!prompt) { reply.textContent = 'Type a message first.'; return; }
+      const headers = {'Content-Type': 'application/json'};
+      const token = document.getElementById('token').value.trim();
+      if (token) headers['X-GhostCode-Token'] = token;
+      reply.textContent = 'Thinking...';
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({message: prompt})
+        });
+        const data = await res.json();
+        reply.textContent = data.reply || data.error || ('HTTP ' + res.status);
+      } catch (err) {
+        reply.textContent = String(err);
+      }
+    });
+  </script>
 </body>
 </html>
 """
+
+
+def index_page() -> str:
+    art = html.escape(BANNER) + "\n" + html.escape(GHOST)
+    return INDEX_HTML.replace("__ART__", art)
 
 
 class GhostServer:
@@ -174,7 +215,7 @@ class GhostServer:
 
         try:
             if path == "/" and method == "GET":
-                body = INDEX_HTML.encode("utf-8")
+                body = index_page().encode("utf-8")
                 handler.send_response(200)
                 handler.send_header("Content-Type", "text/html; charset=utf-8")
                 handler.send_header("Content-Length", str(len(body)))
