@@ -340,6 +340,21 @@ Open `http://127.0.0.1:8000/`, use the built-in chat tester or the
 `http://127.0.0.1:8000/v1`. See [LOCAL_GATEWAY.md](LOCAL_GATEWAY.md) for setup
 and API details.
 
+### Local Python assistant (`python/`)
+
+`python/` is a zero-dependency local AI brain: Ollama generation, an intent
+router (the bundled MLP when its weights are usable, keyword fallback otherwise)
+and BM25 retrieval over `skills/`. It also exposes an OpenAI-compatible HTTP
+endpoint for Luau.
+
+```bash
+python python/run_ai.py --models
+python python/run_ai.py "faz um script que cria um sign"
+python python/run_ai.py --serve --port 8765
+```
+
+See [python/README.md](python/README.md) for Python and Luau usage.
+
 
 ## Skills Included
 

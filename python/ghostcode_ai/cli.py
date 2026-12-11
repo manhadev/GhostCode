@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Command line interface for the GhostCode local assistant."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from .assistant import LocalAssistant
+from .client import OllamaClient, OllamaError
+from .intent import IntentRouter
+from .paths import (
+    DEFAULT_HOST,
+    DEFAULT_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_PORT,
+    INDEX_PATH,
+    PARAMETER_DIR,
+    REPO_ROOT,
+)
+from .rag import RagIndex, load_or_build
+from .server import GhostServer
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="run_ai.py",
+        description=(
+            "GhostCode local AI: Ollama generation, intent routing and RAG over skills/."
+        ),
+    )
+    parser.add_argument("message", nargs="*", help="message to answer (omit for interactive chat)")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Ollama model (default: {DEFAULT_MODEL})")
+    parser.add_argument(
+        "--ollama-url",
+        "--base-url",
+        dest="ollama_url",
+        default=DEFAULT_OLLAMA_URL,
+        help=f"Ollama base URL (default: {DEFAULT_OLLAMA_URL})",
+    )
+    parser.add_argument("--root", default=None, help="repo root (default: parent of python/)")
+    parser.add_argument("--parameter-dir", default=None, help="folder with the intent MLP weights")
+    parser.add_argument("--index-path", default=None, help="RAG index JSON path")
+    parser.add_argument("--k", type=int, default=3, help="RAG chunks to retrieve (default: 3)")
+    parser.add_argument("--no-rag", action="store_true", help="disable project-note retrieval")
+    parser.add_argument("--no-intent", action="store_true", help="disable intent routing")
+    parser.add_argument("--history-limit", type=int, default=12, help="history messages to keep")
+    parser.add_argument("--temperature", type=float, default=0.3)
+    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--timeout", type=float, default=120.0, help="Ollama timeout in seconds")
+    parser.add_argument("--json", action="store_true", help="print one-shot output as JSON")
+    parser.add_argument("--verbose", action="store_true", help="print intent/RAG diagnostics to stderr")
+    parser.add_argument("--chat", action="store_true", help="interactive chat (default when no message)")
+    parser.add_argument("--build-index", action="store_true", help="build/save the RAG index and exit")
+    parser.add_argument("--intent", default=None, help="classify a message and exit")
+    parser.add_argument("--rag", default=None, help="print top RAG chunks and exit")
+    parser.add_argument("--models", action="store_true", help="list Ollama models and exit")
+    parser.add_argument("--serve", action="store_true", help="run the HTTP server for Luau")
+    parser.add_argument("--host", default=DEFAULT_HOST, help="server bind host (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"server port (default: {DEFAULT_PORT})")
+    parser.add_argument("--token", default="", help="require this token on the HTTP server")
+    parser.add_argument("--version", action="version", version="ghostcode-ai 0.1.0")
+    return parser
+
+
+def _index_path(args: argparse.Namespace, root: Path) -> Path:
+    if args.index_path:
+        return Path(args.index_path)
+    if root == REPO_ROOT:
+        return INDEX_PATH
+    return root / "rag" / "index" / "index.json"
+
+
+def _make_assistant(args: argparse.Namespace, root: Path, use_rag: bool | None = None) -> LocalAssistant:
+    return LocalAssistant(
+        model=args.model,
+        ollama_url=args.ollama_url,
+        root=root,
+        parameter_dir=Path(args.parameter_dir) if args.parameter_dir else None,
+        index_path=_index_path(args, root),
+        k=args.k,
+        use_rag=not args.no_rag if use_rag is None else use_rag,
+        use_intent=not args.no_intent,
+        history_limit=args.history_limit,
+        temperature=args.temperature,
+        max_tokens=args.max_tokens,
+        timeout=args.timeout,
+    )
+
+
+def _print_rag(results, as_json: bool) -> int:
+    if as_json:
+        print(json.dumps({
+            "results": [
+                {
+                    "source": result.chunk.source,
+                    "heading": result.chunk.heading,
+                    "text": result.chunk.text,
+                    "score": round(result.score, 6),
+                }
+                for result in results
+            ]
+        }, ensure_ascii=False, indent=2))
+        return 0
+
+    if not results:
+        print("no matching notes")
+        return 0
+    for position, result in enumerate(results, start=1):
+        heading = f" — {result.chunk.heading}" if result.chunk.heading else ""
+        print(f"{position}. [{result.score:.4f}] {result.chunk.source}{heading}")
+        print(result.chunk.text.strip())
+        print()
+    return 0
+
+
+def _interactive(assistant: LocalAssistant, args: argparse.Namespace) -> int:
+    client = OllamaClient(args.ollama_url, args.timeout)
+    print("GhostCode local AI — /exit, /reset, /models, /help")
+    history: list[dict[str, str]] = []
+
+    while True:
+        try:
+            line = input("you> ").strip()
+        except EOFError:
+            print()
+            break
+        except KeyboardInterrupt:
+            print()
+            break
+        if not line:
+            continue
+        if line in ("/exit", "/quit"):
+            break
+        if line == "/reset":
+            history.clear()
+            print("history cleared")
+            continue
+        if line == "/models":
+            try:
+                models = client.list_models()
+                print("\n".join(models) if models else "no models installed")
+            except OllamaError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+            continue
+        if line == "/help":
+            print("commands: /exit, /reset, /models, /help")
+            continue
+
+        answer = assistant.ask_ex(line, history)
+        history.append({"role": "user", "content": line})
+        history.append({"role": "assistant", "content": answer.reply})
+        print(answer.reply)
+        if args.verbose:
+            print(
+                f"[{answer.intent} ({answer.intent_source}) | rag={answer.rag_used} "
+                f"sources={', '.join(answer.sources) or 'none'}]",
+                file=sys.stderr,
+            )
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    root = Path(args.root).resolve() if args.root else REPO_ROOT
+
+    if args.build_index:
+        try:
+            index = RagIndex.build(root)
+            index.save(_index_path(args, root))
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"index: {_index_path(args, root)}")
+        print(f"chunks: {len(index.chunks)}")
+        print(f"sources: {len({chunk.source for chunk in index.chunks})}")
+        return 0
+
+    if args.intent is not None:
+        router = IntentRouter.load(Path(args.parameter_dir) if args.parameter_dir else PARAMETER_DIR)
+        intent, confidence, source = router.predict(args.intent)
+        if args.json:
+            print(json.dumps({
+                "intent": intent,
+                "confidence": confidence,
+                "source": source,
+                "status": router.status(),
+            }, ensure_ascii=False, indent=2))
+        else:
+            print(f"{intent}  confidence={confidence:.2f}  source={source}")
+            status = router.status()
+            if not status.get("ready"):
+                print("classifier: unavailable (using keyword fallback)", file=sys.stderr)
+                if args.verbose:
+                    for problem in status.get("problems", [])[:10]:
+                        print(f"  - {problem}", file=sys.stderr)
+        return 0
+
+    if args.rag is not None:
+        try:
+            index = load_or_build(root, _index_path(args, root))
+            results = index.search(args.rag, k=args.k)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        return _print_rag(results, args.json)
+
+    if args.models:
+        try:
+            models = OllamaClient(args.ollama_url, args.timeout).list_models()
+        except OllamaError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps({"models": models}, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(models) if models else f"no models; try: ollama pull {args.model}")
+        return 0
+
+    if args.serve:
+        assistant = _make_assistant(args, root)
+        try:
+            server = GhostServer(
+                assistant,
+                host=args.host,
+                port=args.port,
+                token=args.token,
+            )
+        except OSError as exc:
+            print(f"error: cannot bind {args.host}:{args.port}: {exc}", file=sys.stderr)
+            return 1
+        print("GhostCode local AI")
+        print(f"  URL:      http://{args.host}:{server.port_number}/")
+        print(f"  model:    {args.model}")
+        print(f"  Ollama:   {args.ollama_url}")
+        print(f"  RAG:      {'on' if not args.no_rag else 'off'} ({args.k} chunks)")
+        print(f"  intent:   {'on' if not args.no_intent else 'off'}")
+        if args.token:
+            print(f"  token:    required (X-GhostCode-Token or Authorization: Bearer ...)")
+        print("  stop:     Ctrl+C")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nShutting down.")
+        finally:
+            server.httpd.server_close()
+        return 0
+
+    message = "" if args.chat else " ".join(args.message).strip()
+    assistant = _make_assistant(args, root)
+
+    if not message:
+        return _interactive(assistant, args)
+
+    try:
+        answer = assistant.ask_ex(message)
+    except OllamaError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        print(
+            f"hint: start Ollama (ollama serve) and pull the model (ollama pull {args.model})",
+            file=sys.stderr,
+        )
+        return 1
+
+    if args.json:
+        print(json.dumps({
+            "reply": answer.reply,
+            "intent": answer.intent,
+            "intent_confidence": answer.intent_confidence,
+            "intent_source": answer.intent_source,
+            "rag_used": answer.rag_used,
+            "sources": answer.sources,
+        }, ensure_ascii=False, indent=2))
+    else:
+        print(answer.reply)
+        if args.verbose:
+            print(
+                f"[{answer.intent} ({answer.intent_source}) | rag={answer.rag_used} "
+                f"sources={', '.join(answer.sources) or 'none'}]",
+                file=sys.stderr,
+            )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Tests for the command line interface."""
+
+from __future__ import annotations
+
+import io
+import json
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from ghostcode_ai.cli import main
+from tests.helpers import FakeOllama, make_project, write_synthetic_parameter
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temp = TemporaryDirectory()
+        self.root = Path(self._temp.name)
+        make_project(self.root)
+        self.fake = FakeOllama()
+
+    def tearDown(self) -> None:
+        self.fake.close()
+        self._temp.cleanup()
+
+    def run_cli(self, *args: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main([str(arg) for arg in args])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_models(self) -> None:
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--models",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("fake:latest", out)
+
+    def test_rag_builds_index_and_prints_sources(self) -> None:
+        code, out, err = self.run_cli("--root", self.root, "--rag", "UIGridLayout cell spacing")
+        self.assertEqual(code, 0, err)
+        self.assertIn("skills/a.md", out)
+        self.assertIn("UIGridLayout", out)
+
+    def test_build_index(self) -> None:
+        code, out, err = self.run_cli("--root", self.root, "--build-index")
+        self.assertEqual(code, 0, err)
+        self.assertIn("chunks:", out)
+        self.assertTrue((self.root / "rag" / "index" / "index.json").exists())
+
+    def test_one_shot_with_fake_ollama(self) -> None:
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--no-intent",
+            "faz um script",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("Fake reply", out)
+
+    def test_one_shot_json(self) -> None:
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--no-intent",
+            "--json",
+            "faz um script",
+        )
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
+        self.assertEqual(payload["reply"], "Fake reply")
+        self.assertIn("sources", payload)
+
+    def test_intent_with_synthetic_model(self) -> None:
+        parameters = write_synthetic_parameter(self.root / "parameter", class0_boost=True)
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--parameter-dir", parameters,
+            "--intent", "qualquer texto",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("gerar_codigo", out)
+        self.assertIn("model", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,5 +3,6 @@ __pycache__/
 *.pyc
 logs/
 config/ghostcode.local.json
+python/rag/index/*.json
 Thumbs.db
 .DS_Store
