@@ -6,7 +6,7 @@
         lune run luau/examples/gateway_chat.luau
 
     Make sure the Python gateway is running first:
-        python ghostcode_local.py --termux --port 8000
+        python python/run_ai.py --gateway --termux --port 8000
 ]]
 
 local Gateway = require("../src/gateway_client")

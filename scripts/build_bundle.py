@@ -6,7 +6,8 @@ DIST_FILE = ROOT / "dist" / "GhostCodeAI.bundle.lua"
 
 MODULES = [
     "src/loader.lua",
-    "src/core/config.lua",
+        "src/core/art.lua",
+        "src/core/config.lua",
     "src/core/http.lua",
     "src/core/providers.lua",
     "src/core/search.lua",
@@ -22,8 +23,9 @@ MODULES = [
     "src/ui/tasks_view.lua",
     "src/ui/skills_3d_view.lua",
     "src/ui/history_view.lua",
-    "src/ui/credits_view.lua",
-]
+        "src/ui/credits_view.lua",
+        "src/ui/intro.lua",
+    ]
 
 
 def wrap_module(path: str, source: str) -> str:

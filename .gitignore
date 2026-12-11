@@ -4,5 +4,7 @@ __pycache__/
 logs/
 config/ghostcode.local.json
 python/rag/index/*.json
+daemons/watch/context_manifest.json
+daemons/watch/*.tmp
 Thumbs.db
 .DS_Store

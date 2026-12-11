@@ -30,7 +30,12 @@ This folder contains comprehensive reference documentation for building GhostCod
 | [`chat_system.md`](chat_system.md) | ChatSystem skill: manages chat functionality including message processing, commands, filtering, channels, and UI integration for both legacy Chat and new TextChatService |
 | [`combat_system.md`](combat_system.md) | CombatSystem skill: provides a comprehensive combat framework including damage calculation, hitboxes, combos, abilities, and combat state management |
 | [`inventory_system.md`](inventory_system.md) | InventorySystem skill: provides a comprehensive item management system including inventory slots, stacking, equipment, containers, and serialization |
-| [`quest_system.md`](quest_system.md) | QuestSystem skill: provides a comprehensive quest/mission framework including objectives, rewards, progress tracking, and UI integration |
+| [`quest_system.md`](quest_system.md) | Quest/mission framework: objectives, rewards, progress tracking, and UI integration |
+| [`helper_center.md`](helper_center.md) | Helper Center: no-code guide, loadstring snippets, scoped manifests, model routing and troubleshooting |
+
+JSON manifests live in `skills/manifests/` (id, name, summary, tags, triggers,
+commands). `python python/run_ai.py --skills` loads all 34 skills; `--skill
+<id>` prints one; `--helper` prints the guide.
 
 ### NINJAI Roblox Skills (Production-Grade Patterns)
 

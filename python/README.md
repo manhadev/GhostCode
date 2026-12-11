@@ -284,6 +284,83 @@ non-local `http://` by design.
 
 ---
 
+## Skills, Helper Center and the scoped manifest
+
+`--skills` lists every skill (including `helper_center`), `--skill <id>` prints
+one, and `--helper` prints the full no-code guide. The skill library is loaded
+from `skills/*.md` plus optional JSON manifests in `skills/manifests/`.
+
+`--manifest` builds `daemons/watch/context_manifest.json`: a scoped index of the
+files the AI may read, with sizes, SHA-256 hashes, languages and short summaries.
+`--watch` polls it and prints updates. The policy is
+`daemons/watch/file_policy.json`; it allowlists patterns and excludes binaries,
+assets, legacy code, `.git`, `__pycache__`, large files and local secret configs.
+The manifest is context, not permission to edit anything.
+
+---
+
+## Autonomous agent and model routing
+
+`--autonomous "goal"` runs a bounded loop: plan with the model, execute
+read-only tools (`search_skills`, `read_skill`, `read_file`, `rag_query`,
+`manifest`, `context_status`, `answer`), verify with a second model call, and
+retry if the verifier says `MISSING`. Budgets:
+
+```bash
+python python/run_ai.py --autonomous "review the loadstring entry" \
+  --max-steps 6 --max-calls 8 --max-seconds 120 --max-retries 2
+```
+
+Add `--json` for a machine-readable report with plan, steps, evidence,
+verification, retries, model and timings. Default tools are read-only; writes,
+deletes and shell commands are not registered. The agent never scans a game
+folder or the whole repository.
+
+`config/models.json` defines cheap/balanced/power tiers. Use:
+
+```bash
+python python/run_ai.py --model-tier cheap "what is a RemoteEvent?"
+python python/run_ai.py --model-tier power "review this architecture"
+python python/run_ai.py --model-chain llama3.2:1b,qwen2.5-coder:7b "make a sign"
+```
+
+`--model-chain` tries models in order and uses the first successful reply.
+`compress_prompt()` (used by callers that need it) trims long prompts while
+keeping the head/tail; `budget_report()` estimates token cost. Local models cost
+no API money; API models cost per token, so check provider pricing.
+
+---
+
+## Roblox Helper Center client
+
+`luau/src/helper_center_client.lua` is a small loadstring-friendly client. Start
+the gateway, edit the `CONFIG` block in
+`luau/examples/helper_center_loadstring.luau`, and run it:
+
+```lua
+local CONFIG = {
+    task = "make a sign at the spawn that says Open",
+    baseUrl = "http://127.0.0.1:8765",
+    model = "llama3.2:1b",
+    token = "",
+}
+
+local ok, loader = pcall(loadstring, game:HttpGet(
+    "https://raw.githubusercontent.com/manhadev/GhostCode/main/luau/src/helper_center_client.lua"
+))
+if ok and type(loader) == "function" then
+    local reply, err = loader():run(CONFIG)
+    print(reply or err)
+end
+```
+
+The client prints the ASCII banner/ghost, posts to `/api/chat`, and returns the
+reply. With `--token`, set `token` in the config. Keep the gateway on
+`127.0.0.1` for Roblox `HttpService`; LAN access needs an HTTPS reverse proxy
+and a token.
+
+---
+
 ## Server API
 
 Default: `http://127.0.0.1:8765`. With `--token`, every route requires
@@ -344,9 +421,10 @@ python -m unittest discover -v
 
 The tests use a local fake Ollama server and need no Ollama, model or internet.
 They cover the HTTP client, feature contract, strict MLP loading, fallback, RAG
-(including index rebuilding), the assistant, HTTP endpoints, the gateway web page
-and the CLI (including the banner and `--gateway` alias). The suite currently has
-40 tests.
+(including index rebuilding), the assistant, HTTP endpoints, the gateway web page,
+the CLI (including the banner, `--gateway` alias, `--helper`, `--skills`, `--skill`
+and `--manifest`), skills, model routing/compression, the scoped manifest and the
+bounded autonomous agent. The suite currently has 61 tests.
 
 ---
 
@@ -358,13 +436,18 @@ python/
   ghostcode_ai/
     __init__.py
     art.py                      ASCII banner/ghost shown by CLI and web page
+    assistant.py                orchestration + prompt with context
+    autonomy.py                 bounded read-only plan/verify/retry agent
     client.py                   OllamaClient (urllib)
     intent.py                   features, strict MLP loader, keyword fallback
-    rag.py                      Markdown chunks, BM25, JSON index
-    assistant.py                orchestration + prompt with context
-    server.py                   HTTP gateway for Luau (stdlib http.server)
-    cli.py                      command line
+    models.py                   model tiers, routing, compression, cost estimates
     paths.py                    default paths
+    rag.py                      Markdown chunks, BM25, JSON index
+    server.py                   HTTP gateway for Luau (stdlib http.server)
+    skills.py                   skill library + Helper Center
+    tools.py                    read-only tool registry/allowlist
+    watch.py                    scoped manifest builder/poller
+    cli.py                      command line
   tests/                        stdlib tests (unittest)
   rag/index/index.json          generated index (regenerable)
 ```
@@ -406,11 +489,13 @@ allows plain HTTP locally without an HTTPS reverse proxy.
 
 ## Relation to the old gateway
 
-`ghostcode_local.py` remains in the repository: it has the web page, config and
-Ollama proxy (and the `ollama_local` provider used by GhostCode). The `python/`
-folder is the local "brain" — generation, intent and RAG — and exposes an
-OpenAI-compatible endpoint for Luau. Both can point at the same Ollama; choose
-one, or use the old gateway when you want its web interface.
+`ghostcode_local.py` is now under `legacy/ghostcode_local.py` and remains in the
+repository: it has the web page, config and Ollama proxy (and the `ollama_local`
+provider used by GhostCode). The `python/` folder is the local "brain" —
+generation, intent, RAG, skills, model routing and the read-only autonomous
+agent — and exposes an OpenAI-compatible endpoint for Luau. Both can point at
+the same Ollama; choose one, or use the old gateway when you want its web
+interface.
 
 Security: the server does not send prompts to a cloud; it talks to Ollama on
 `127.0.0.1`. Content recovered from `skills/` enters the prompt as project notes.

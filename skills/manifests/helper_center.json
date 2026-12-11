@@ -1,0 +1,39 @@
+{
+  "id": "helper_center",
+  "name": "Helper Center",
+  "file": "skills/helper_center.md",
+  "category": "core",
+  "summary": "Step-by-step guide for using GhostCode, including loadstring snippets, the folder map, autonomy, scoped daemons, model routing and troubleshooting.",
+  "tags": [
+    "help",
+    "guide",
+    "beginner",
+    "non-programmer",
+    "loadstring",
+    "setup",
+    "readme",
+    "troubleshooting"
+  ],
+  "triggers": [
+    "helper center",
+    "how do i use",
+    "how to use",
+    "how does this work",
+    "beginner",
+    "i am not a programmer",
+    "loadstring",
+    "read me",
+    "setup",
+    "getting started"
+  ],
+  "commands": [
+    "--helper",
+    "/helper"
+  ],
+  "audience": [
+    "non-programmer",
+    "beginner",
+    "end user"
+  ],
+  "priority": 1
+}

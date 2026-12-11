@@ -32,6 +32,7 @@ local ExecutorMod = use("src/core/executor.lua")
 local HistoryMod = use("src/core/history.lua")
 local TasksMod = use("src/core/tasks.lua")
 local AgentMod = use("src/core/agent.lua")
+local ArtMod = use("src/core/art.lua")
 
 local ThemeMod = use("src/ui/theme.lua")
 local WindowMod = use("src/ui/window.lua")
@@ -41,8 +42,10 @@ local TasksViewMod = use("src/ui/tasks_view.lua")
 local Skills3DViewMod = use("src/ui/skills_3d_view.lua")
 local HistoryViewMod = use("src/ui/history_view.lua")
 local CreditsViewMod = use("src/ui/credits_view.lua")
+local IntroMod = use("src/ui/intro.lua")
 
 ConfigMod.loadConfig()
+ArtMod.print()
 HistoryMod.load(ConfigMod)
 TasksMod.load(ConfigMod)
 
@@ -55,6 +58,10 @@ local historyTab = winUI.addTab("history", "History", 4)
 local creditsTab = winUI.addTab("credits", "Credits", 5)
 
 local chatUI = ChatViewMod.create(chatTab, winUI.win, ThemeMod)
+
+pcall(function()
+	IntroMod.show({ theme = ThemeMod, duration = 3.4 })
+end)
 
 local function updateChip()
 	local cfg = ConfigMod.Config
@@ -202,7 +209,8 @@ local HELP_TEXT = table.concat({
 	"/tasks - print current task queue",
 	"/run <code> - execute Luau directly",
 	"/config - open AI, Provider & Search settings",
-	"/model <id> - switch current model",
+		"/intro - replay the GhostCode intro",
+		"/model <id> - switch current model",
 	"/clear - clear visible chat log",
 	"/reset - start a fresh chat session",
 	"/stop - stop current execution",
@@ -215,10 +223,15 @@ local function handleCommand(text)
 	rest = ConfigMod.trim(rest)
 
 	if cmd == "config" or cmd == "settings" then
-		openApi()
-	elseif cmd == "help" then
-		local c = chatUI.addBotRow()
-		chatUI.addBotText(c, HELP_TEXT)
+			openApi()
+		elseif cmd == "intro" then
+			pcall(function()
+				IntroMod.show({ theme = ThemeMod, duration = 3.4 })
+			end)
+			chatUI.addNotice("Replaying the GhostCode intro.")
+		elseif cmd == "help" then
+			local c = chatUI.addBotRow()
+			chatUI.addBotText(c, HELP_TEXT)
 	elseif cmd == "goal" then
 		if rest == "" then
 			chatUI.addNotice("Usage: /goal <objective>")
@@ -343,6 +356,11 @@ end)
 shared.GhostCode = {
 	version = ConfigMod.VERSION,
 	open = openApi,
+	showIntro = function()
+		pcall(function()
+			IntroMod.show({ theme = ThemeMod, duration = 3.4 })
+		end)
+	end,
 	status = function()
 		return {
 			version = ConfigMod.VERSION,

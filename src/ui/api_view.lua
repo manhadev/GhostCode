@@ -437,7 +437,7 @@ function M.create(parent, winRef, theme, cfgMod, httpMod, providersMod, searchMo
 	local sEndpointHint = label("Only used by Custom Search API.", { parent = searchSec, size = 10 })
 
 	-- Autonomy ------------------------------------------------------------
-	local autoSec = section(scroll, "AUTONOMY", "Assisted asks before code execution. Autonomous follows the project policy in daemon/automation/automation.json.")
+	local autoSec = section(scroll, "AUTONOMY", "Assisted asks before code execution. Autonomous follows the project policy in daemons/automation/automation.json.")
 	local autoRow = new("Frame", {
 		LayoutOrder = nextOrder(),
 		Size = UDim2.new(1, 0, 0, 0),

@@ -34,6 +34,7 @@ class Answer:
     intent_source: str
     rag_used: bool
     sources: list[str] = field(default_factory=list)
+    model: str = ""
 
 
 class LocalAssistant:
@@ -54,9 +55,11 @@ class LocalAssistant:
         client: OllamaClient | None = None,
         router: IntentRouter | None = None,
         rag: RagIndex | None = None,
+        model_chain: Sequence[str] | None = None,
     ) -> None:
         self.root = Path(root).resolve() if root is not None else REPO_ROOT
         self.model = model
+        self.model_chain = [item for item in (model_chain or []) if item]
         self.k = max(0, k)
         self.use_rag = use_rag
         self.use_intent = use_intent
@@ -121,21 +124,32 @@ class LocalAssistant:
         messages.extend(dict(message) for message in safe_history)
         messages.append({"role": "user", "content": prompt})
 
-        reply = self.client.chat(
-            messages,
-            model=self.model,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-
-        return Answer(
-            reply=reply,
-            intent=intent,
-            intent_confidence=confidence,
-            intent_source=source,
-            rag_used=bool(results),
-            sources=list(dict.fromkeys(result.chunk.source for result in results)),
-        )
+        models = self.model_chain or [self.model]
+        last_error: Exception | None = None
+        for index, model in enumerate(models):
+            try:
+                reply = self.client.chat(
+                    messages,
+                    model=model,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+            except Exception as exc:
+                last_error = exc
+                if index < len(models) - 1:
+                    continue
+                raise
+            self.model = model
+            return Answer(
+                reply=reply,
+                intent=intent,
+                intent_confidence=confidence,
+                intent_source=source,
+                rag_used=bool(results),
+                sources=list(dict.fromkeys(result.chunk.source for result in results)),
+                model=model,
+            )
+        raise last_error if last_error is not None else RuntimeError("no model available")
 
     def ask(
         self,

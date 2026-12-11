@@ -11,6 +11,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ghostcode_ai.cli import build_parser, main
+from ghostcode_ai.models import load_catalog
+from ghostcode_ai.paths import REPO_ROOT
 from tests.helpers import FakeOllama, make_project, write_synthetic_parameter
 
 
@@ -100,6 +102,48 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["reply"], "Fake reply")
         self.assertIn("____", err)
         self.assertIn("⢀", err)
+
+    def test_helper_and_skills(self) -> None:
+        code, out, err = self.run_cli("--helper")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Helper Center", out)
+        self.assertIn("loadstring", out)
+
+        code, out, err = self.run_cli("--skills")
+        self.assertEqual(code, 0, err)
+        self.assertIn("helper_center", out)
+
+        code, out, err = self.run_cli("--skill", "helper_center")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Helper Center", out)
+
+    def test_manifest_builds_scoped_index(self) -> None:
+        code, out, err = self.run_cli("--root", self.root, "--manifest")
+        self.assertEqual(code, 0, err)
+        self.assertIn("manifest:", out)
+        self.assertTrue((self.root / "daemons/watch/context_manifest.json").is_file())
+
+    def test_model_tier_and_chain(self) -> None:
+        catalog = load_catalog(REPO_ROOT / "config" / "models.json")
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--no-intent",
+            "--model-tier", "cheap",
+            "hello",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn(fake_model := self.fake.requests[-1]["model"], [m.id for m in catalog.tiers["cheap"]])
+
+        code, out, err = self.run_cli(
+            "--root", self.root,
+            "--ollama-url", self.fake.url,
+            "--no-intent",
+            "--model-chain", "llama3.2:1b,qwen2.5-coder:7b",
+            "hello",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.fake.requests[-1]["model"], "llama3.2:1b")
 
     def test_gateway_alias_in_help(self) -> None:
         help_text = build_parser().format_help()

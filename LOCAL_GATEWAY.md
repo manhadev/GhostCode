@@ -24,7 +24,7 @@ Requirements:
 From the repo root:
 
 ```bash
-python ghostcode_local.py
+python legacy/ghostcode_local.py
 ```
 
 On first run the script will:
@@ -48,12 +48,12 @@ Install Ollama first, then restart the gateway.
 Useful commands:
 
 ```bash
-python ghostcode_local.py --check
-python ghostcode_local.py --pull llama3.2:1b
-python ghostcode_local.py --port 8001 --no-browser
-python ghostcode_local.py --host 0.0.0.0 --port 8000
-python ghostcode_local.py --print-config
-python ghostcode_local.py --reset-config
+python legacy/ghostcode_local.py --check
+python legacy/ghostcode_local.py --pull llama3.2:1b
+python legacy/ghostcode_local.py --port 8001 --no-browser
+python legacy/ghostcode_local.py --host 0.0.0.0 --port 8000
+python legacy/ghostcode_local.py --print-config
+python legacy/ghostcode_local.py --reset-config
 ```
 
 `--reset-config` deletes the saved JSON before starting, restoring defaults.
@@ -294,7 +294,7 @@ pkg update && pkg install -y python git
 From the GhostCode folder:
 
 ```bash
-python ghostcode_local.py --termux
+python legacy/ghostcode_local.py --termux
 ```
 
 It detects Termux, writes `termux: true` in the runtime config flow, and prints the local URL. By default it binds `127.0.0.1`, which is correct for the phone itself. For other devices on the Wi-Fi network use `--host 0.0.0.0` and set an API token.
@@ -349,7 +349,7 @@ A helper pattern:
 proot-distro login ubuntu -- ollama serve
 
 # Termux session B
-python ghostcode_local.py --termux --no-auto-pull
+python legacy/ghostcode_local.py --termux --no-auto-pull
 lune run /path/to/GhostCode/luau/examples/gateway_chat.luau
 ```
 
@@ -375,19 +375,19 @@ curl http://127.0.0.1:11434/api/tags
 ```bash
 ollama serve
 ollama pull llama3.2:1b
-python ghostcode_local.py --check
+python legacy/ghostcode_local.py --check
 ```
 
 **Port already in use**
 
 ```bash
-python ghostcode_local.py --port 8001
+python legacy/ghostcode_local.py --port 8001
 ```
 
 **Model not found**
 
 ```bash
-python ghostcode_local.py --pull llama3.2:1b
+python legacy/ghostcode_local.py --pull llama3.2:1b
 ```
 
 **HTTP blocked from Roblox/Luau**
@@ -411,7 +411,7 @@ Only bind `0.0.0.0` when needed. Allow the Python executable in Windows Defender
 ## Files
 
 ```text
-ghostcode_local.py              launcher, setup, web UI, API
+legacy/ghostcode_local.py              launcher, setup, web UI, API
 requirements-local.txt          Flask + requests
 config/ghostcode.local.json     generated config (local, not committed)
 logs/ollama.log                 Ollama server log when auto-started

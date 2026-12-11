@@ -2,7 +2,7 @@
 --[[
     GhostCode Gateway client for Luau.
 
-    Talks to the local Python gateway (ghostcode_local.py) using either:
+    Talks to the local Python gateway (`python/run_ai.py --gateway`) using either:
       * an executor HTTP global (request / http_request / syn.request)
       * Roblox HttpService:RequestAsync
       * a custom backend you provide with Gateway.setHttpBackend

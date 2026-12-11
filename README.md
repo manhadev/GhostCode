@@ -2,10 +2,14 @@
 
 <p>
   <img alt="Version" src="https://img.shields.io/badge/version-4.2-blue">
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Roblox-blue">
-  <img alt="Language" src="https://img.shields.io/badge/language-Luau-blue">
-  <img alt="Local AI" src="https://img.shields.io/badge/local%20AI-Ollama-blue">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+    <img alt="Platform" src="https://img.shields.io/badge/platform-Roblox-blue">
+    <img alt="Language" src="https://img.shields.io/badge/language-Luau-blue">
+    <img alt="Local AI" src="https://img.shields.io/badge/local%20AI-Ollama-blue">
+    <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-blue">
+    <img alt="Offline" src="https://img.shields.io/badge/ai-local%2Foffline-purple">
+    <img alt="Helper Center" src="https://img.shields.io/badge/Helper%20Center-included-brightgreen">
+    <img alt="Tests" src="https://img.shields.io/badge/tests-61%20passing-brightgreen">
+    <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
 <div align="center">
@@ -19,26 +23,24 @@
 ## Local Ollama gateway (offline)
 
 Want to use a model you downloaded yourself instead of a paid API? The repo
-includes a local Python gateway that starts Ollama, serves a small web UI, and
-exposes a local API:
+includes a zero-dependency Python gateway that starts Ollama, serves a small web
+UI, and exposes a local API. The recommended entry point is:
 
 ```bash
-python ghostcode_local.py
+python python/run_ai.py --gateway --port 8765
 ```
 
-It creates `.venv`, installs `requirements-local.txt`, writes
-`config/ghostcode.local.json`, starts `ollama serve` if needed, pulls
-`llama3.2:1b` if auto-pull is enabled, and opens `http://127.0.0.1:8000/`.
-
-The page includes the GhostCode banner/ghost, a settings form, a chat tester,
-and the generated JSON config. The gateway also exposes:
+It prints the GhostCode ASCII banner/ghost, serves the chat page on
+`http://127.0.0.1:8765/`, and exposes:
 
 - `POST /api/chat` (native format)
 - `POST /v1/chat/completions` (OpenAI-compatible)
-- `GET /api/models` and `GET /v1/models`
-- `GET /api/health`
+- `GET /api/models`, `GET /v1/models`, `GET /api/health`
+- `POST /api/intent`, `GET /api/rag?q=...`
 
-See [`LOCAL_GATEWAY.md`](LOCAL_GATEWAY.md) for the API, the Luau client,
+The previous Flask/web gateway is kept for compatibility at
+`python legacy/ghostcode_local.py` (port 8000). See
+[`LOCAL_GATEWAY.md`](LOCAL_GATEWAY.md) for the API, the Luau client,
 Termux/Android setup, and troubleshooting. The Luau client is in
 `luau/src/gateway_client.lua`; Lune/Termux can use it with
 `luau/src/hosts/lune/gateway_http.lua`.
@@ -168,13 +170,13 @@ before the first step; `Always` also turns automatic execution on. The square
 button, `/stop`, or closing the window abort between steps. Limits: 10 steps per
 mission and 3 missions per run by default, adjustable in the config.
 
-### Project automation: `daemon/automation`
+### Project automation: `daemons/automation`
 
 Two files implement a separate, project-scoped autonomy loop:
 
-- `daemon/automation/automation.json` - the workflow: autonomy policy, scope,
+- `daemons/automation/automation.json` - the workflow: autonomy policy, scope,
   budget, skills, GitHub settings, steps, stop conditions, and logging.
-- `daemon/automation/automation.luau` - the Luau driver. It loads the JSON,
+- `daemons/automation/automation.luau` - the Luau driver. It loads the JSON,
   loads the skill registry from `src/core/skills.lua`, reads the selected skill
   documents, plans, runs Luau in a sandbox, verifies syntax/scope/secrets,
   creates a branch, commits a run log, and opens a pull request through the
@@ -189,8 +191,8 @@ Run it with autostart disabled so you control the trigger:
 
 ```lua
 _G.GHOSTCODE_AUTOMATION_AUTOSTART = false
-local Automation = loadstring(game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemon/automation/automation.luau"))()
-local json = game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemon/automation/automation.json")
+local Automation = loadstring(game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemons/automation/automation.luau"))()
+local json = game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/refs/heads/main/daemons/automation/automation.json")
 local result = Automation.run(json, { goal = "Review the mobile API screen" })
 print(result.summary)
 ```
@@ -230,9 +232,10 @@ not reachable from a LocalScript.
 **Build the hosted loadstring**
 
 `python scripts/build_bundle.py` writes `src/loadstring/GhostCodeAI.luau` and
-`dist/GhostCodeAI.bundle.lua`. The bundle includes `src/ui/api_view.lua`, the
-chat view, the core modules, and the entry point. The old settings modal was
-removed in favor of the separate API screen.
+`dist/GhostCodeAI.bundle.lua`. The bundle includes `src/core/art.lua` (ASCII
+banner), `src/ui/intro.lua` (Opencode-style welcome with entrance/exit animation),
+`src/ui/api_view.lua`, the chat view, the core modules, and the entry point.
+The old settings modal was removed in favor of the separate API screen.
 
 ## What It Can Do
 
@@ -308,7 +311,8 @@ GhostCode runs as a **LocalScript**, giving it access to the entire client-side 
 
 Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what to do, and acts — continuously, autonomously. Skills are just Lua modules it can load, combine, and improvise with. The "brain" is a lightweight decision loop that picks the right tool for the moment.
 
-No training runs. No model weights. Just code that writes code.
+No training runs. The optional bundled MLP is only an intent router; the main
+path is code plus local/project context.
 
 ## Quick Start
 
@@ -332,13 +336,15 @@ autonomous missions and quick actions.
 ### Local / offline Ollama
 
 ```bash
-python ghostcode_local.py
+python python/run_ai.py --models
+python python/run_ai.py "make a script that creates a sign"
+python python/run_ai.py --gateway --port 8765
 ```
 
-Open `http://127.0.0.1:8000/`, use the built-in chat tester or the
-`ollama_local` provider, and point OpenAI clients at
-`http://127.0.0.1:8000/v1`. See [LOCAL_GATEWAY.md](LOCAL_GATEWAY.md) for setup
-and API details.
+Open `http://127.0.0.1:8765/` for the web chat, or use
+`python python/run_ai.py --helper` for the no-code guide. The previous Flask
+web gateway is kept for compatibility at `python legacy/ghostcode_local.py`
+(port 8000). See [LOCAL_GATEWAY.md](LOCAL_GATEWAY.md) for setup and API details.
 
 ### Local Python gateway (`python/`)
 
@@ -346,16 +352,94 @@ and API details.
 banner/ghost, runs an offline Ollama model locally, routes intents (the bundled
 MLP when its weights are usable, keyword fallback otherwise) and retrieves
 notes with BM25 over `skills/`. It exposes an OpenAI-compatible HTTP gateway for
-Luau, plus a small web chat page.
+Luau, plus a small web chat page. It also adds skill discovery, a scoped context
+manifest, model-tier routing, prompt compression and a bounded read-only
+autonomous agent.
 
 ```bash
-python python/run_ai.py --models
-python python/run_ai.py "make a script that creates a sign"
-python python/run_ai.py --gateway --port 8765
+python python/run_ai.py --skills
+python python/run_ai.py --skill helper_center
+python python/run_ai.py --manifest
+python python/run_ai.py --autonomous "review the loadstring entry"
+python python/run_ai.py --model-tier cheap "what is a RemoteEvent?"
+python python/run_ai.py --model-chain llama3.2:1b,qwen2.5-coder:7b "make a sign"
 ```
 
 See [python/README.md](python/README.md) for Python and Luau usage.
 
+## Helper Center (no-code)
+
+`--helper` prints the full guide; `--skills` lists every skill; `--skill <id>`
+prints one skill. You can use GhostCode from Roblox without editing source by
+loading a helper client and editing only the text/config:
+
+```lua
+local CONFIG = {
+    task = "make a sign at the spawn that says Open",
+    baseUrl = "http://127.0.0.1:8765",
+    model = "llama3.2:1b",
+    token = "",
+}
+
+local ok, loader = pcall(loadstring, game:HttpGet(
+    "https://raw.githubusercontent.com/manhadev/GhostCode/main/luau/src/helper_center_client.lua"
+))
+if ok and type(loader) == "function" then
+    local reply, err = loader():run(CONFIG)
+    print(reply or err)
+end
+```
+
+Start the gateway first (`python python/run_ai.py --gateway --port 8765`). The
+ready-to-edit example is `luau/examples/helper_center_loadstring.luau`.
+
+## Scoped context and autonomy
+
+The AI does not need to read the whole repository or a game folder. The scoped
+manifest (`--manifest`, or `--watch`) uses `daemons/watch/file_policy.json` to
+index only allowlisted files, with sizes, SHA-256 hashes and short summaries.
+The autonomous agent uses read-only tools: list/read skills, read allowed files,
+query the RAG index, then verify and retry within explicit budgets
+(`--max-steps`, `--max-calls`, `--max-seconds`, `--max-retries`). It does not
+write files or run game code by default.
+
+Model routing lives in `config/models.json`; use `--model-tier cheap|balanced|power`
+or `--model-chain a,b,c` to try models in order. Prompt compression trims large
+contexts while preserving the head/tail.
+
+## Folder map
+
+```
+GhostCode/
+  README.md                 start here
+  python/                   local Python AI, CLI, gateway, tests
+    run_ai.py               the main command
+    ghostcode_ai/           package: assistant, skills, tools, autonomy, models, watch
+    tests/                  61 tests
+  luau/                     Luau clients, helper client, examples
+  src/                      Roblox agent, core modules, UI, loadstring entry
+    loadstring/             hosted loadstring entry and integration
+    core/                   agent, art, config, executor, skills, tasks, ...
+    ui/                     theme, window, views, intro
+  daemons/
+    automation/             project loop policy + Luau driver
+    watch/                  file policy + scoped manifest
+  skills/                   markdown skills + JSON manifests
+  config/                   JSON configuration (models, providers, etc.)
+  parameter/                optional intent MLP weights
+  legacy/                   old gateway/neural nets kept for compatibility
+  dist/                     built loadstring bundle
+```
+
+## GhostCode intro
+
+The main Luau entry prints the ASCII banner/ghost and shows a short welcome:
+the Opencode-style logo image, the text **Thanks for using ghostcode** in a
+Papyrus/Undertale-style font, an entrance animation, a short hold, and an exit
+animation. Press **SKIP** to close it early, or run `/intro` in chat to replay
+it. The image id is configurable in `src/ui/intro.lua` (or via
+`{ imageId = ... }` when calling `IntroMod.show`); the default uses the project
+logo asset.
 
 ## Skills Included
 
@@ -367,6 +451,7 @@ See [python/README.md](python/README.md) for Python and Luau usage.
 | `RemoteSpy` | Logs, replays, and fuzzes RemoteEvents/Functions |
 | `Explorer` | Navigates and maps the entire DataModel |
 | `Executor` | Runs arbitrary code with sandbox options |
+| `Helper Center` | No-code guide, loadstring snippets, scoped manifests, troubleshooting |
 
 ## Principal Contributors
 

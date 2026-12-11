@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "default_tier": "balanced",
+  "tiers": {
+    "cheap": {
+      "description": "Small local or fast models for classification, short answers, routing and simple drafts.",
+      "models": [
+        {
+          "id": "llama3.2:1b",
+          "provider": "ollama",
+          "local": true,
+          "context_tokens": 8192,
+          "cost_in_per_1k": 0,
+          "cost_out_per_1k": 0,
+          "speed": "fast",
+          "quality": "low"
+        },
+        {
+          "id": "qwen2.5-coder:1.5b",
+          "provider": "ollama",
+          "local": true,
+          "context_tokens": 8192,
+          "cost_in_per_1k": 0,
+          "cost_out_per_1k": 0,
+          "speed": "fast",
+          "quality": "medium"
+        },
+        {
+          "id": "gpt-4o-mini",
+          "provider": "openai",
+          "local": false,
+          "context_tokens": 128000,
+          "cost_in_per_1k": 0.00015,
+          "cost_out_per_1k": 0.0006,
+          "speed": "fast",
+          "quality": "medium"
+        },
+        {
+          "id": "gemini-2.5-flash",
+          "provider": "gemini",
+          "local": false,
+          "context_tokens": 1000000,
+          "cost_in_per_1k": 0.000075,
+          "cost_out_per_1k": 0.0003,
+          "speed": "fast",
+          "quality": "medium"
+        }
+      ]
+    },
+    "balanced": {
+      "description": "Good default for code explanations, moderate edits and structured plans.",
+      "models": [
+        {
+          "id": "qwen2.5-coder:7b",
+          "provider": "ollama",
+          "local": true,
+          "context_tokens": 16384,
+          "cost_in_per_1k": 0,
+          "cost_out_per_1k": 0,
+          "speed": "medium",
+          "quality": "medium"
+        },
+        {
+          "id": "gpt-4.1-mini",
+          "provider": "openai",
+          "local": false,
+          "context_tokens": 1000000,
+          "cost_in_per_1k": 0.0004,
+          "cost_out_per_1k": 0.0016,
+          "speed": "medium",
+          "quality": "high"
+        },
+        {
+          "id": "claude-haiku-4-5",
+          "provider": "anthropic",
+          "local": false,
+          "context_tokens": 200000,
+          "cost_in_per_1k": 0.001,
+          "cost_out_per_1k": 0.005,
+          "speed": "medium",
+          "quality": "high"
+        }
+      ]
+    },
+    "power": {
+      "description": "Larger models for complex architecture, debugging and high-stakes code review.",
+      "models": [
+        {
+          "id": "gpt-4.1",
+          "provider": "openai",
+          "local": false,
+          "context_tokens": 1000000,
+          "cost_in_per_1k": 0.002,
+          "cost_out_per_1k": 0.008,
+          "speed": "slow",
+          "quality": "very-high"
+        },
+        {
+          "id": "claude-sonnet-4-5",
+          "provider": "anthropic",
+          "local": false,
+          "context_tokens": 200000,
+          "cost_in_per_1k": 0.003,
+          "cost_out_per_1k": 0.015,
+          "speed": "slow",
+          "quality": "very-high"
+        },
+        {
+          "id": "gemini-2.5-pro",
+          "provider": "gemini",
+          "local": false,
+          "context_tokens": 1000000,
+          "cost_in_per_1k": 0.00125,
+          "cost_out_per_1k": 0.005,
+          "speed": "slow",
+          "quality": "very-high"
+        }
+      ]
+    }
+  },
+  "compression": {
+    "max_prompt_chars": 12000,
+    "head_chars": 2500,
+    "tail_chars": 2500,
+    "marker": "... [middle trimmed to fit the model budget] ..."
+  },
+  "routing": {
+    "cheap_max_chars": 1200,
+    "power_min_chars": 6000,
+    "prefer_local_first": true
+  }
+}

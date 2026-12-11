@@ -12,7 +12,9 @@ from typing import Sequence
 from .art import print_banner
 from .assistant import LocalAssistant
 from .client import OllamaClient, OllamaError
+from .autonomy import AutonomousAgent
 from .intent import IntentRouter
+from .models import choose_model, load_catalog
 from .paths import (
     DEFAULT_HOST,
     DEFAULT_MODEL,
@@ -24,6 +26,9 @@ from .paths import (
 )
 from .rag import RagIndex, load_or_build
 from .server import GhostServer
+from .skills import SkillRegistry
+from .tools import ReadOnlyTools
+from .watch import build_manifest, watch
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("message", nargs="*", help="message to answer (omit for interactive chat)")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Ollama model (default: {DEFAULT_MODEL})")
+    parser.add_argument("--model", default=None, help=f"Ollama model (default: {DEFAULT_MODEL})")
     parser.add_argument(
         "--ollama-url",
         "--base-url",
@@ -61,6 +66,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--intent", default=None, help="classify a message and exit")
     parser.add_argument("--rag", default=None, help="print top RAG chunks and exit")
     parser.add_argument("--models", action="store_true", help="list Ollama models and exit")
+    parser.add_argument("--helper", action="store_true", help="print the Helper Center guide and exit")
+    parser.add_argument("--skills", action="store_true", help="list all skills and exit")
+    parser.add_argument("--skill", default=None, help="print one skill by id and exit")
+    parser.add_argument("--manifest", action="store_true", help="build the scoped context manifest and exit")
+    parser.add_argument("--watch", action="store_true", help="watch the scoped manifest until Ctrl+C")
+    parser.add_argument("--interval", type=float, default=2.0, help="watch polling interval in seconds")
+    parser.add_argument("--autonomous", action="store_true", help="run a bounded read-only autonomous task")
+    parser.add_argument("--goal", default=None, help="goal for --autonomous")
+    parser.add_argument("--model-tier", choices=["cheap", "balanced", "power"], default=None, help="choose a model tier")
+    parser.add_argument("--model-chain", default=None, help="comma-separated models to try in order")
+    parser.add_argument("--max-steps", type=int, default=6, help="autonomous max steps")
+    parser.add_argument("--max-calls", type=int, default=8, help="autonomous max model calls")
+    parser.add_argument("--max-seconds", type=float, default=120.0, help="autonomous max runtime")
+    parser.add_argument("--max-retries", type=int, default=2, help="autonomous max verification retries")
     parser.add_argument(
         "--serve",
         "--gateway",
@@ -83,9 +102,20 @@ def _index_path(args: argparse.Namespace, root: Path) -> Path:
     return root / "rag" / "index" / "index.json"
 
 
-def _make_assistant(args: argparse.Namespace, root: Path, use_rag: bool | None = None) -> LocalAssistant:
+def _make_assistant(
+    args: argparse.Namespace,
+    root: Path,
+    use_rag: bool | None = None,
+    goal: str | None = None,
+) -> LocalAssistant:
+    model = args.model or DEFAULT_MODEL
+    if args.model_tier and not args.model:
+        catalog = load_catalog()
+        model = choose_model(goal or " ".join(args.message) or "goal", tier=args.model_tier, catalog=catalog)
+    model_chain = [item.strip() for item in args.model_chain.split(",") if item.strip()] if args.model_chain else None
     return LocalAssistant(
-        model=args.model,
+        model=model,
+        model_chain=model_chain,
         ollama_url=args.ollama_url,
         root=root,
         parameter_dir=Path(args.parameter_dir) if args.parameter_dir else None,
@@ -172,6 +202,94 @@ def _interactive(assistant: LocalAssistant, args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_skills(registry: SkillRegistry, as_json: bool) -> int:
+    skills = registry.all()
+    if as_json:
+        print(json.dumps({"skills": [skill.to_dict() for skill in skills]}, ensure_ascii=False, indent=2))
+        return 0
+    print(f"Skills ({len(skills)}):")
+    for skill in skills:
+        print(f"- {skill.id} — {skill.name}")
+        print(f"  file: {skill.file}")
+        print(f"  {skill.summary}")
+    return 0
+
+
+def _print_skill(registry: SkillRegistry, skill_id: str, as_json: bool) -> int:
+    skill = registry.get(skill_id)
+    if skill is None:
+        print(f"error: unknown skill: {skill_id}", file=sys.stderr)
+        return 1
+    content = registry.content(skill)
+    if as_json:
+        print(json.dumps({"id": skill.id, "file": skill.file, "content": content}, ensure_ascii=False, indent=2))
+    else:
+        print(content)
+    return 0
+
+
+def _print_helper(registry: SkillRegistry, as_json: bool) -> int:
+    skill = registry.helper()
+    content = registry.content(skill)
+    if as_json:
+        print(json.dumps({"id": skill.id, "file": skill.file, "content": content}, ensure_ascii=False, indent=2))
+    else:
+        print(content)
+    return 0
+
+
+def _print_manifest(root: Path, as_json: bool) -> int:
+    manifest = build_manifest(root)
+    if as_json:
+        print(json.dumps({
+            "path": "daemons/watch/context_manifest.json",
+            "totals": manifest.get("totals"),
+            "files": [item.get("path") for item in manifest.get("files", [])],
+        }, ensure_ascii=False, indent=2))
+    else:
+        totals = manifest.get("totals", {})
+        print("manifest: daemons/watch/context_manifest.json")
+        print(f"  files: {totals.get('files')}")
+        print(f"  bytes: {totals.get('bytes')}")
+        print(f"  truncated: {totals.get('truncated')}")
+    return 0
+
+
+def _run_autonomous(args: argparse.Namespace, root: Path) -> int:
+    goal = args.goal or " ".join(args.message).strip()
+    if not goal:
+        print("error: --autonomous needs a message or --goal", file=sys.stderr)
+        return 2
+    assistant = _make_assistant(args, root, goal=goal)
+    agent = AutonomousAgent(
+        assistant,
+        ReadOnlyTools(root).registry(),
+        max_steps=args.max_steps,
+        max_calls=args.max_calls,
+        max_seconds=args.max_seconds,
+        max_retries=args.max_retries,
+    )
+    report = agent.run(goal)
+    if args.json:
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print("GhostCode autonomous run")
+        print(f"  ok:         {report.ok}")
+        print(f"  reason:     {report.stop_reason}")
+        print(f"  model:      {report.model}")
+        print(f"  steps:      {len(report.steps)}")
+        print(f"  llm calls:  {report.llm_calls}")
+        print(f"  tool calls: {report.tool_calls}")
+        print(f"  seconds:    {report.seconds:.2f}")
+        print(f"  verification: {report.verification}")
+        for step in report.steps:
+            status = "ok" if step.get("ok") else "ERROR"
+            print(f"  - [{status}] {step.get('action')}: {step.get('purpose')}")
+        if report.error:
+            print(f"  error: {report.error}")
+    return 0 if report.ok else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = Path(args.root).resolve() if args.root else REPO_ROOT
@@ -227,8 +345,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             print(json.dumps({"models": models}, ensure_ascii=False, indent=2))
         else:
-            print("\n".join(models) if models else f"no models; try: ollama pull {args.model}")
+            print("\n".join(models) if models else f"no models; try: ollama pull {args.model or DEFAULT_MODEL}")
         return 0
+
+    if args.helper:
+        return _print_helper(SkillRegistry(root), args.json)
+    if args.skills:
+        return _print_skills(SkillRegistry(root), args.json)
+    if args.skill is not None:
+        return _print_skill(SkillRegistry(root), args.skill, args.json)
+    if args.manifest:
+        return _print_manifest(root, args.json)
+    if args.watch:
+        print(f"Watching scoped files every {args.interval:.1f}s. Press Ctrl+C to stop.")
+        try:
+            watch(root, None, args.interval, None, lambda manifest: print(
+                f"manifest updated: {manifest.get('totals', {}).get('files')} files"
+            ))
+        except KeyboardInterrupt:
+            print("\nStopped.")
+        return 0
+    if args.autonomous:
+        return _run_autonomous(args, root)
 
     if args.serve:
         assistant = _make_assistant(args, root)
@@ -246,7 +384,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print_banner()
         print("GhostCode Local AI Gateway")
         print(f"  URL:      http://{args.host}:{server.port_number}/")
-        print(f"  model:    {args.model}")
+        print(f"  model:    {args.model or DEFAULT_MODEL}")
         print(f"  Ollama:   {args.ollama_url}")
         print(f"  RAG:      {'on' if not args.no_rag else 'off'} ({args.k} chunks)")
         print(f"  intent:   {'on' if not args.no_intent else 'off'}")
@@ -261,7 +399,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             server.httpd.server_close()
         return 0
 
-    message = "" if args.chat else " ".join(args.message).strip()
+    message = args.goal if args.goal is not None else ("" if args.chat else " ".join(args.message).strip())
     assistant = _make_assistant(args, root)
 
     if args.banner and not args.no_banner and message:
@@ -290,6 +428,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "intent_source": answer.intent_source,
             "rag_used": answer.rag_used,
             "sources": answer.sources,
+            "model": answer.model,
         }, ensure_ascii=False, indent=2))
     else:
         print(answer.reply)
