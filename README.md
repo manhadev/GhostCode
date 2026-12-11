@@ -352,7 +352,7 @@ and API details.
 | `Explorer` | Navigates and maps the entire DataModel |
 | `Executor` | Runs arbitrary code with sandbox options |
 
-## Contributors
+## Principal Contributors
 
 <table>
   <tr>
