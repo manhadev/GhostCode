@@ -247,7 +247,7 @@ No training runs. No model weights. Just code that writes code.
       <a href="https://github.com/manhadev">
         <img src="https://github.com/manhadev.png" width="80px;" alt="moonfederal"/>
         <br />
-        <sub><b>moonfederal</b></sub>
+        <sub><b>moon</b></sub>
       </a>
     </td>
     <td align="center">
