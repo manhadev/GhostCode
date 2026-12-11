@@ -158,6 +158,8 @@ local PROVIDERS = {
 		models = { "mistral-large-latest", "mistral-small-latest", "codestral-latest" } },
 	{ id = "xai", name = "xAI Grok", kind = "openai", base = "https://api.x.ai/v1",
 		models = { "grok-4", "grok-3-mini" } },
+	{ id = "ollama_local", name = "Ollama Local Gateway", kind = "openai", base = "http://127.0.0.1:8000/v1",
+			models = { "llama3.2:1b" } },
 	{ id = "custom", name = "Custom / Local", kind = "openai", base = "http://localhost:11434/v1",
 		models = { "llama3.2", "qwen2.5-coder" } },
 }

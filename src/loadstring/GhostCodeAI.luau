@@ -502,8 +502,16 @@ M.PROVIDERS = {
 		models = { "luau-net-v1" },
 	},
 	{
-		id = "custom",
-		name = "Custom (OpenAI API)",
+			id = "ollama_local",
+			name = "Ollama (Local Gateway)",
+			kind = "openai",
+			base = "http://127.0.0.1:8000/v1",
+			requiresKey = false,
+			models = { "llama3.2:1b" },
+		},
+		{
+			id = "custom",
+			name = "Custom (OpenAI API)",
 		kind = "openai",
 		base = "",
 		requiresKey = false,

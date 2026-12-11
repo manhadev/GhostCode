@@ -1,10 +1,47 @@
 # GhostCode
 
+<p>
+  <img alt="Version" src="https://img.shields.io/badge/version-4.2-blue">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Roblox-blue">
+  <img alt="Language" src="https://img.shields.io/badge/language-Luau-blue">
+  <img alt="Local AI" src="https://img.shields.io/badge/local%20AI-Ollama-blue">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+</p>
+
 <div align="center">
   <img src="assets/gifs/image.png" alt="GhostCode" width="400"/>
 </div>
 
 > **An autonomous AI with skills that lives inside Roblox**
+
+---
+
+## Local Ollama gateway (offline)
+
+Want to use a model you downloaded yourself instead of a paid API? The repo
+includes a local Python gateway that starts Ollama, serves a small web UI, and
+exposes a local API:
+
+```bash
+python ghostcode_local.py
+```
+
+It creates `.venv`, installs `requirements-local.txt`, writes
+`config/ghostcode.local.json`, starts `ollama serve` if needed, pulls
+`llama3.2:1b` if auto-pull is enabled, and opens `http://127.0.0.1:8000/`.
+
+The page includes the GhostCode banner/ghost, a settings form, a chat tester,
+and the generated JSON config. The gateway also exposes:
+
+- `POST /api/chat` (native format)
+- `POST /v1/chat/completions` (OpenAI-compatible)
+- `GET /api/models` and `GET /v1/models`
+- `GET /api/health`
+
+See [`LOCAL_GATEWAY.md`](LOCAL_GATEWAY.md) for the API, the Luau client,
+Termux/Android setup, and troubleshooting. The Luau client is in
+`luau/src/gateway_client.lua`; Lune/Termux can use it with
+`luau/src/hosts/lune/gateway_http.lua`.
 
 ---
 
@@ -15,6 +52,52 @@ GhostCode is an AI agent that runs directly in Roblox through LocalScripts. It h
 <div align="center">
   <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="300"/>
 </div>
+
+## Gallery
+
+<div align="center">
+  <img src="assets/gifs/demo.gif" alt="GhostCode Demo" width="420"/>
+  <p><b>GhostCode in action</b></p>
+</div>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/gifs/dev.gif" alt="GhostCode Dev" width="280"/>
+      <br />
+      <b>Developer mode</b>
+    </td>
+    <td align="center">
+      <img src="assets/gifs/vuln.gif" alt="Vulnerability scanning" width="280"/>
+      <br />
+      <b>Vulnerability scanning</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/gifs/ghost_ideas_slow.gif" alt="Ghost ideas" width="280"/>
+      <br />
+      <b>Ghost ideas</b>
+    </td>
+    <td align="center">
+      <img src="assets/gifs/neon.gif" alt="Neon mode" width="280"/>
+      <br />
+      <b>Neon mode</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/gifs/support.gif" alt="GhostCode Support" width="280"/>
+      <br />
+      <b>Support</b>
+    </td>
+    <td align="center">
+      <img src="assets/gifs/ghostcode.png" alt="GhostCode AI window" width="280"/>
+      <br />
+      <b>AI window</b>
+    </td>
+  </tr>
+</table>
 
 ## GhostCode AI 4.2 (modular, mobile-first)
 
@@ -227,6 +310,36 @@ Drop a LocalScript in. GhostCode wakes up. It reads the game state, decides what
 
 No training runs. No model weights. Just code that writes code.
 
+## Quick Start
+
+### Roblox
+
+1. Run `src/GhostCodeAI.lua.txt` in an executor that provides `loadstring` and
+   an HTTP function (`request`, `syn.request`, or `http_request`), or use the
+   hosted loadstring:
+
+   ```lua
+   loadstring(game:HttpGet("https://raw.githubusercontent.com/manhadev/GhostCode/main/src/loadstring/GhostCodeAI.luau"))()
+   ```
+
+2. Open the API screen, choose a provider, paste the key, pick a model, and
+   press **Connect & open chat**.
+3. Type a command, e.g. `make the sky purple and create a sign`.
+
+Use `/goal ...`, `/auto on`, `/run ...`, `/model ...`, and `/reset` for
+autonomous missions and quick actions.
+
+### Local / offline Ollama
+
+```bash
+python ghostcode_local.py
+```
+
+Open `http://127.0.0.1:8000/`, use the built-in chat tester or the
+`ollama_local` provider, and point OpenAI clients at
+`http://127.0.0.1:8000/v1`. See [LOCAL_GATEWAY.md](LOCAL_GATEWAY.md) for setup
+and API details.
+
 
 ## Skills Included
 
@@ -245,7 +358,7 @@ No training runs. No model weights. Just code that writes code.
   <tr>
     <td align="center">
       <a href="https://github.com/manhadev">
-        <img src="https://github.com/manhadev.png" width="80px;" alt="moonfederal"/>
+        <img src="https://github.com/manhadev.png" width="80px;" alt="moon"/>
         <br />
         <sub><b>moon</b></sub>
       </a>
@@ -268,10 +381,10 @@ No training runs. No model weights. Just code that writes code.
 
 ## License
 
-MIT — do whatever, just keep the notice.
+MIT — do whatever, just keep the notice. See [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
-  <sub>Built for the curious. <a href="https://github.com/moonfederal/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
+  <sub>Built for the curious. <a href="https://github.com/manhadev/GhostCode">Star it</a> if it breaks your mind in a good way.</sub>
 </div>
